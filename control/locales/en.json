@@ -256,5 +256,10 @@
  "Duplicando su pantalla. Toca Inicio para terminar": "Mirroring its screen. Tap Home to stop",
  "iPhone, iPad y Mac": "iPhone, iPad and Mac",
  "Para ver tu pantalla en la tele, abre el Centro de control, toca Duplicar pantalla y elige": "To see your screen on the TV, open Control Center, tap Screen Mirroring and choose",
- ". Netflix, Disney+ y otros videos protegidos no se ven así: usa su enlace.": ". Netflix, Disney+ and other protected videos can't be seen this way: use their link."
+ ". Netflix, Disney+ y otros videos protegidos no se ven así: usa su enlace.": ". Netflix, Disney+ and other protected videos can't be seen this way: use their link.",
+ "Tamaño {n} %": "Size {n}%",
+ "Aquí no se puede cambiar el tamaño": "The size can't be changed here",
+ "Reducir la página": "Make the page smaller",
+ "Ampliar la página": "Make the page bigger",
+ "Volver al tamaño normal": "Back to the normal size"
 }

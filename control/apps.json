@@ -5,7 +5,7 @@
   {"id": "disney", "name": "Disney+", "mark": "D+", "colors": ["#1c6f8c", "#0a1a4a"], "url": "https://www.disneyplus.com/home", "about": "Disney, Pixar, Marvel, Star Wars y National Geographic."},
   {"id": "hbomax", "name": "HBO Max", "mark": "max", "colors": ["#5b5f73", "#15161d"], "url": "https://play.hbomax.com", "about": "Series de HBO, cine y estrenos de Warner."},
   {"id": "jellyfin", "name": "Mis videos", "mark": "🎬", "colors": ["#9a5be0", "#35257f"], "url": "http://127.0.0.1:8096", "about": "Tus películas y series, guardadas en casa."},
-  {"id": "games", "name": "Juegos", "mark": "🎮", "colors": ["#13a37f", "#0b3b46"], "url": "http://127.0.0.1:8080/games", "about": "Trivia, snake y pong para jugar juntos. Cada celular es un mando."},
+  {"id": "games", "name": "Juegos", "mark": "🎮", "colors": ["#13a37f", "#0b3b46"], "url": "http://localhost:8080/games", "about": "Trivia, snake y pong para jugar juntos. Cada celular es un mando."},
   {"id": "cast", "name": "Enviar a la TV", "mark": "cast", "colors": ["#3b86f7", "#163a88"], "cmd": "youtube-tv", "about": "En la app de YouTube del celular, toca el icono de enviar y elige TV Casera."},
   {"id": "appletv", "name": "Apple TV", "mark": "tv+", "colors": ["#6b6f7a", "#1b1c21"], "url": "https://tv.apple.com", "about": "Series y películas originales de Apple."},
   {"id": "paramount", "name": "Paramount+", "mark": "P+", "colors": ["#1f6bff", "#0a2a8a"], "url": "https://www.paramountplus.com", "about": "Cine, series y animación de Paramount."},

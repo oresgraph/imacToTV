@@ -28,6 +28,7 @@ while true; do
   if [ -f "$PREF" ]; then
     sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"[^"]*"/"exit_type":"Normal"/' "$PREF"
   fi
+  python3 /opt/tv-casera/session/zoom.py "$PREF" || true  # sin esto, solo se vería más pequeño
 
   google-chrome \
     --kiosk \
@@ -41,7 +42,7 @@ while true; do
     --autoplay-policy=no-user-gesture-required \
     --password-store=basic \
     $TV_CHROME_EXTRA_FLAGS \
-    "http://127.0.0.1:8080/tv"
+    "http://localhost:8080/tv"  # localhost: así su zoom no se mezcla con el de Jellyfin
 
   sleep 3
 done

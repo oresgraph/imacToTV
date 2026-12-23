@@ -43,6 +43,7 @@
   main { flex:1; min-height:0; display:flex; }
   .view { flex:1; min-width:0; display:none; flex-direction:column; gap:12px; overflow-y:auto; }
   .view.on { display:flex; }
+  #zoom[hidden] { display:none; } #zoom button { min-height:42px; padding:8px; font-size:17px; }
   .row { display:flex; gap:10px; } .row > * { flex:1; }
 
   .stage { flex:1; min-height:0; display:grid; place-items:center; container-type:size; }
@@ -151,6 +152,12 @@
   <nav aria-label="Aplicaciones"><div id="apps" data-dyn></div></nav>
 
   <button id="playBtn" class="pri" hidden>🎮 <span>Usar este celular como mando</span></button>
+
+  <div id="zoom" class="row" hidden>
+    <button data-zoom="out" aria-label="Reducir la página">A−</button>
+    <button data-zoom="reset" aria-label="Volver al tamaño normal" id="zoomNow" data-dyn></button>
+    <button data-zoom="in" aria-label="Ampliar la página">A+</button>
+  </div>
 
   <main>
     <section class="view on" id="v-control">
@@ -438,6 +445,7 @@ async function refresh() {
     if (j.mirror) { $('#title').textContent = j.mirror; $('#sub').textContent = t('Duplicando su pantalla. Toca Inicio para terminar'); }
     paintSleep(j.sleep);
     room = j.room; $('#playBtn').hidden = !room;
+    if (Date.now() - zoomTouched > 1500) paintZoom(j.mirror ? null : j.zoom);
     $('#bar').style.visibility = m?.duration ? 'visible' : 'hidden';
     $('#bar i').style.width = m?.duration ? 100 * m.time / m.duration + '%' : 0;
     icon($('#playpause'), m && !m.paused ? 'pause' : 'play');
@@ -447,6 +455,15 @@ async function refresh() {
     return true;
   } catch (e) { $('#title').textContent = t('Sin conexión con la TV'); $('#sub').textContent = t('Revisa que estés en el Wi-Fi de casa'); return true; }
 }
+
+// ---- Tamaño de los sitios web
+let zoomTouched = 0;
+function paintZoom(n) { $('#zoom').hidden = !n; if (n) $('#zoomNow').textContent = n + ' %'; }
+all('[data-zoom]').forEach(b => b.onclick = async () => {
+  buzz(); zoomTouched = Date.now();
+  const j = await cmd('zoom', { action:b.dataset.zoom }), n = /\d+/.exec(j.message || '');
+  if (j.ok && n) paintZoom(+n[0]);
+});
 
 // ---- Configuración
 const sleepText = s => s.video ? t('Se apaga al terminar el video') : t('Se apaga en {n} min', { n:Math.max(1, Math.ceil(s.seconds / 60)) });

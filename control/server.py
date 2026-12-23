@@ -34,7 +34,7 @@ STATIC = os.path.join(BASE, "static")
 PORT = int(os.environ.get("TV_PORT", "8080"))
 PIN = os.environ.get("TV_PIN", "").strip()
 CDP = "http://127.0.0.1:9222"
-HOME = f"http://127.0.0.1:{PORT}/tv"
+HOME = f"http://localhost:{PORT}/tv"  # Chrome guarda el zoom por nombre: este es solo de la tele
 
 REGION_FILE = os.environ.get("TV_REGION_FILE",
                              os.path.expanduser("~/.config/tv-casera-region.json"))
@@ -255,6 +255,29 @@ KEYS = {"up": "Up", "down": "Down", "left": "Left", "right": "Right", "enter": "
         "tab": "Tab"}
 
 
+ZOOM_KEYS = {"in": "ctrl+equal", "out": "ctrl+minus", "reset": "ctrl+0"}
+
+
+def zoom(action):
+    """Cambia el tamaño del sitio abierto con el zoom de Chrome, que lo recuerda para cada uno."""
+    if action not in ZOOM_KEYS:
+        raise ValueError("Ajuste no válido")
+    if native.runner.game or mirror.client or app_for(main_page().get("url", "")) in ("home", "games"):
+        raise ValueError("Aquí no se puede cambiar el tamaño")
+
+    def now():
+        return round(run_js("devicePixelRatio") * 100)
+    before = value = now()
+    if not (action == "in" and before >= 300 or action == "out" and before <= 75):
+        xdo("key", "--clearmodifiers", ZOOM_KEYS[action])
+        for _ in range(8):
+            time.sleep(.06)
+            value = now()
+            if value != before:
+                break
+    return value
+
+
 def _run(*args):
     return subprocess.run(args, check=False, timeout=5, capture_output=True, text=True).stdout
 
@@ -355,7 +378,7 @@ def status():
         p = pages()
     except Exception:
         return {"ok": False, "error": "Chrome todavía no está listo"}
-    out = {"ok": True, "title": "", "url": "", "app": None, "media": None,
+    out = {"ok": True, "title": "", "url": "", "app": None, "media": None, "zoom": None,
            "volume": None, "muted": False, "youtube_tv": tv_mode.ws is not None,
            "sleep": sleep_timer.public()}
     if p:
@@ -365,7 +388,8 @@ def status():
             out["room"] = game.room.code
         elif out["app"] != "home":
             try:
-                out["media"] = run_js(MEDIA_JS)
+                out["media"], ratio = run_js(f"[{MEDIA_JS}, devicePixelRatio]")
+                out["zoom"] = round(ratio * 100)
             except Exception:
                 pass  # la página está cargando
     out["mirror"] = mirror.client
@@ -719,6 +743,8 @@ def run_command(data):
         percent, muted = volume(data.get("action", ""), data.get("value"))
         overlay.show(percent, muted)
         return "Silencio" if muted else f"Volumen {percent} %"
+    elif cmd == "zoom":
+        return f"Tamaño {zoom(data.get('action'))} %"
     elif cmd == "mouse":
         dx, dy = int(data.get("dx", 0)), int(data.get("dy", 0))
         if dx or dy:

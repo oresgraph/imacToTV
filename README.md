@@ -119,6 +119,12 @@ code. Press **Home** on the remote to stop. You can turn it off in **Settings �
 Protected video (Netflix, Disney+…) can't be mirrored: share its link instead. The PIN must have exactly 4 digits.
 AirPlay is received with [UxPlay](https://github.com/FDH2/UxPlay).
 
+### Size of websites
+
+Websites open at **150%** so they can be read from the sofa; the home screen and games stay as designed. While a website
+is open, the remote shows **A− · 150 % · A+**: tap the percentage to go back to the starting size. Chrome remembers the
+size of each site. To start from another size, set `TV_ZOOM=125` in `/home/tv/.config/tv-casera.env` and restart the TV.
+
 ### Games
 
 ![Games menu, snake and the phone as a controller](docs/games-en.jpg)
@@ -230,6 +236,7 @@ control/airplay.py           receives the screen of an iPhone, iPad or Mac
 control/native.py            opens the installed games (Doom and others)
 control/static/games.html    games menu, trivia, snake and pong (on the TV)
 control/static/play.html     game controller (on the phone)
+session/zoom.py              sets the starting size of websites
 session/cursor.py            draws the TV's mouse pointer
 docs/                        screenshots for this page
 control/static/index.html    phone remote

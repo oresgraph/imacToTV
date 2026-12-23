@@ -113,6 +113,12 @@ de AirPlay. Para terminar, toca **Inicio** en el control. Se desactiva en **Conf
 Los videos protegidos (Netflix, Disney+…) no se pueden duplicar: comparte su enlace. El PIN debe tener exactamente 4 números.
 AirPlay se recibe con [UxPlay](https://github.com/FDH2/UxPlay).
 
+### Tamaño de los sitios web
+
+Los sitios web se abren al **150 %** para leerlos desde el sofá; la pantalla de inicio y los juegos quedan igual. Con un
+sitio abierto, el control muestra **A− · 150 % · A+**: toca el porcentaje para volver al tamaño inicial. Chrome recuerda
+el tamaño de cada sitio. Para partir de otro, pon `TV_ZOOM=125` en `/home/tv/.config/tv-casera.env` y reinicia la tele.
+
 ### Juegos
 
 ![Menú de juegos, snake y el celular como mando](docs/games-es.jpg)
@@ -225,6 +231,7 @@ control/airplay.py         recibe la pantalla de un iPhone, iPad o Mac
 control/native.py          abre los juegos instalados (Doom y otros)
 control/static/games.html  menú de juegos, trivia, snake y pong (en la tele)
 control/static/play.html   mando de juego (en el celular)
+session/zoom.py            fija el tamaño inicial de los sitios web
 session/cursor.py          dibuja el puntero de la tele
 docs/                      capturas de esta página
 control/static/index.html  control para el celular
