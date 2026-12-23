@@ -908,7 +908,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(200, [{k: g[k] for k in ("id", "name", "about", "colors")}
                                             for g in native.catalog()])
                 if self.command == "POST" and action == "start":
-                    native.runner.start(data.get("id"))
+                    native.runner.start(data.get("id"), room.roster())
                     return self._json(200, {"ok": True})
                 if self.command == "POST" and action == "send":
                     room.send([m for m in data.get("messages", []) if isinstance(m, dict)])

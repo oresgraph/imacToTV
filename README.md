@@ -135,8 +135,15 @@ Open **Games** on the TV and have each player scan the QR code: every phone beco
 - **Snake:** two minutes. Eating gives 1 point; crashing costs 2, and gives 3 to whoever you crash into.
 - **Pong:** in teams, or alone against the TV.
 - **Doom, Blob Wars and SuperTux:** free games installed from Ubuntu. Doom uses [Freedoom](https://freedoom.github.io), its free
-  version; if you own the original, copy `DOOM.WAD` or `DOOM2.WAD` to `/srv/media/juegos/doom`. They are for one player: every
-  controller moves the same character, so take turns. To skip them, run the installer with `WITH_GAMES=0`.
+  version; if you own the original, copy `DOOM.WAD` or `DOOM2.WAD` to `/srv/media/juegos/doom`.
+- **SuperTuxKart:** races for 1 to 4, each phone with its own controller. Choose **Splitscreen**; everyone presses A to join and
+  A again to confirm their kart. Tap A when the race starts: the kart keeps going until you press down.
+- **Hedgewars:** turn-based battle with one team per phone, or against the TV if you're alone. A fires (hold for more power), Y
+  changes the kind of weapon and X picks another of the same kind.
+- **Extreme Tux Racer** (snow slides) and **OpenArena** (3D shooter against three rivals, with no internet connection).
+
+Except for SuperTuxKart and Hedgewars, installed games are for one player: every controller moves the same character, so take
+turns. The first install downloads more than 1 GB; to skip them, use `WITH_GAMES=0`.
 
 On the controller, **TV remote** takes you back to the remote (only on phones that already have the PIN).
 
@@ -234,6 +241,7 @@ control/notice.js            on-screen notices (sleep timer)
 control/game.py              connects the phones to the games
 control/airplay.py           receives the screen of an iPhone, iPad or Mac
 control/native.py            opens the installed games (Doom and others)
+control/titles.py            SuperTuxKart, Hedgewars, Extreme Tux Racer and OpenArena
 control/static/games.html    games menu, trivia, snake and pong (on the TV)
 control/static/play.html     game controller (on the phone)
 session/zoom.py              sets the starting size of websites

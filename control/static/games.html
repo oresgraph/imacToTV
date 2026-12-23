@@ -22,6 +22,7 @@
   #tiles button { height:27vh; border:0; border-radius:2.6vh; text-align:left; color:#fff; padding:2.6vh 3vh; font:inherit; background:linear-gradient(135deg,var(--a),var(--b)); display:flex; flex-direction:column; justify-content:flex-end; opacity:.75; cursor:pointer; transition:transform .18s,opacity .18s; outline:none; }
   #tiles b { font-size:4.4vh; } #tiles span { font-size:2.2vh; line-height:1.35; min-height:6vh; margin-top:.6vh; }
   #tiles.many button { height:17.5vh; padding:2vh 2.6vh; } #tiles.many b { font-size:3.4vh; } #tiles.many span { font-size:1.9vh; min-height:5.2vh; }
+  #tiles.six { grid-template-columns:repeat(6,1fr); gap:2vh; } #tiles.six button { height:19vh; padding:1.8vh 2vh; border-radius:2vh; } #tiles.six b { font-size:2.8vh; } #tiles.six span { font-size:1.8vh; min-height:7.4vh; }
   #tiles .on { transform:scale(1.05); opacity:1; box-shadow:0 0 0 .5vh #07080d,0 0 0 1vh #fff; }
 
   #game { position:fixed; inset:0; background:#07080d; cursor:none; }
@@ -59,7 +60,7 @@
 const $ = id => document.getElementById(id), g = $('c').getContext('2d');
 const FONT = '"Noto Sans Display","Noto Sans",system-ui,sans-serif';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-let native = false, players = [], held = {}, game = null, paused = false, ended = null, pickIndex = 0;
+let native = false, players = [], held = {}, game = null, paused = false, ended = null, pickIndex = 0, columns = 4;
 const active = () => players.filter(p => p.on), nameOf = p => p.name || t('Jugador {n}', { n:p.n });
 const badge = p => { const i = el('i', '', p.n); i.style.setProperty('--c', p.color); return i; };
 
@@ -298,7 +299,8 @@ const GAMES = [
   { name:'Salir', about:'Volver a la pantalla de inicio.', colors:['#4a4f60', '#1f222c'] },
 ];
 function paintTiles() {
-  $('tiles').className = GAMES.length > 4 ? 'many' : '';
+  columns = GAMES.length > 8 ? 6 : 4;
+  $('tiles').className = GAMES.length > 8 ? 'many six' : GAMES.length > 4 ? 'many' : '';
   $('tiles').replaceChildren(...GAMES.map((x, i) => {
     const b = el('button', i === pickIndex ? 'on' : ''); b.style.setProperty('--a', x.colors[0]); b.style.setProperty('--b', x.colors[1]);
     b.append(el('b', '', t(x.name)), el('span', '', t(x.about))); b.onclick = () => { pickIndex = i; paintTiles(); choose(); }; return b;
@@ -348,8 +350,8 @@ function press(n, b) {
   if (game) { if (b === 'b') pause(true); else game.input(n, b); return; }
   if (n && n !== host()?.n) return;
   if (native) return;
-  const step = { left:-1, right:1, up:-4, down:4 }[b];
-  if (Math.abs(step) === 4 && !GAMES[pickIndex + step]) return;
+  const step = { left:-1, right:1, up:-columns, down:columns }[b];
+  if (Math.abs(step) > 1 && !GAMES[pickIndex + step]) return;
   if (step) { pickIndex = (pickIndex + step + GAMES.length) % GAMES.length; beep(400, 40); paintTiles(); } else if (b === 'a') choose();
 }
 // El control normal y el teclado también sirven para los menús

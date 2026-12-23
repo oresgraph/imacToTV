@@ -18,10 +18,11 @@ TVHOME="$(getent passwd tv | cut -d: -f6)"
 # Juegos instalados (la primera vez los descarga). Para no instalarlos: WITH_GAMES=0
 if [ "${WITH_GAMES:-1}" = "1" ]; then
   install -d -o "${SUDO_USER:-root}" /srv/media/juegos/doom  # aquí van tus propios Doom
-  if ! dpkg -s chocolate-doom freedoom blobwars supertux >/dev/null 2>&1; then
-    echo "Instalando juegos (Doom, Blob Wars y SuperTux). Puede tardar unos minutos…"
+  GAMES="chocolate-doom freedoom blobwars supertux supertuxkart hedgewars extremetuxracer openarena"
+  if ! dpkg -s $GAMES >/dev/null 2>&1; then
+    echo "Instalando juegos. La primera vez descarga más de 1 GB: puede tardar varios minutos…"
     export DEBIAN_FRONTEND=noninteractive
-    { apt-get update -qq && apt-get install -y -qq --no-install-recommends chocolate-doom freedoom blobwars supertux >/dev/null; } \
+    { apt-get update -qq && apt-get install -y -qq --no-install-recommends $GAMES >/dev/null; } \
       || echo "No se pudieron instalar los juegos; la tele sigue funcionando sin ellos."
   fi
 fi

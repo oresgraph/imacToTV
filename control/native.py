@@ -8,6 +8,8 @@ import subprocess
 import threading
 import time
 
+from titles import TITLES
+
 os.environ["PATH"] += ":/usr/games"  # ahí deja Ubuntu los juegos
 WADS = "/srv/media/juegos/doom"  # para poner tus propios Doom (DOOM.WAD, DOOM2.WAD…)
 HOME = os.path.expanduser("~")
@@ -29,7 +31,7 @@ def doom(wad):
             "-savedir", folder, "-nomouse"]
 
 
-def blobwars():
+def blobwars(_players):
     config = HOME + "/.parallelrealities/blobwars/config"
     if not os.path.exists(config):  # la primera vez, en pantalla completa (el primer 1 de la segunda línea)
         os.makedirs(os.path.dirname(config), exist_ok=True)
@@ -46,13 +48,13 @@ def catalog():
         for wad, name, about in (("/usr/share/games/doom/freedoom1.wad", "Doom (Freedoom)", "Dispara y busca la salida. Versión libre de Doom."),):
             if os.path.exists(wad):
                 games.append({"id": "doom", "name": name, "about": about, "colors": ["#b3261e", "#3b0a07"],
-                              "command": lambda w=wad: doom(w), "keys": DOOM_KEYS, "labels": labels})
+                              "command": lambda _, w=wad: doom(w), "keys": DOOM_KEYS, "labels": labels})
         own = {os.path.basename(p).lower(): p for p in glob.glob(WADS + "/*") if p.lower().endswith(".wad")}
         for file, name in (("doom1.wad", "Doom (demo)"), ("doom.wad", "Doom"), ("doom2.wad", "Doom II")):
             if file in own:
                 games.append({"id": file[:-4], "name": name, "about": "Tu propia copia.", "colors": ["#b3261e", "#3b0a07"],
-                              "command": lambda w=own[file]: doom(w), "keys": DOOM_KEYS, "labels": labels})
-    for game in OTHERS:
+                              "command": lambda _, w=own[file]: doom(w), "keys": DOOM_KEYS, "labels": labels})
+    for game in TITLES + OTHERS:
         if shutil.which(game["program"]):
             games.append(game)
     return games
@@ -64,7 +66,7 @@ OTHERS = [
      "keys": {"up": ["Up"], "down": ["Down"], "left": ["Left"], "right": ["Right"], "a": ["Control_L", "Return"],
               "b": ["Up"], "x": ["space"], "start": ["Escape"]}},
     {"id": "supertux", "name": "SuperTux", "about": "Corre y salta con el pingüino Tux.", "colors": ["#2b7fd4", "#0d2f5c"],
-     "program": "supertux2", "command": lambda: ["supertux2", "--fullscreen"], "labels": {"a": "Saltar", "b": "Disparar", "x": "Aceptar"},
+     "program": "supertux2", "command": lambda _: ["supertux2", "--fullscreen"], "labels": {"a": "Saltar", "b": "Disparar", "x": "Aceptar"},
      "keys": {"up": ["Up"], "down": ["Down"], "left": ["Left"], "right": ["Right"], "a": ["space"],
               "b": ["Control_L"], "x": ["Return"], "start": ["Escape"]}},
 ]
@@ -103,7 +105,7 @@ class Runner:
         game = self.game
         return game and {"name": game["name"], "labels": game["labels"]}
 
-    def start(self, game_id):
+    def start(self, game_id, players=()):
         game = next((g for g in catalog() if g["id"] == game_id), None)
         if not game:
             raise ValueError("Ese juego no está instalado")
@@ -111,10 +113,10 @@ class Runner:
         with self.lock:
             self.keyboard = self.keyboard or Keyboard()
             log = open(HOME + "/.cache/tv-juego.log", "w")
-            self.process = subprocess.Popen(game["command"](), cwd=HOME, stdin=subprocess.DEVNULL, stdout=log,
+            self.process = subprocess.Popen(game["command"](players), cwd=HOME, stdin=subprocess.DEVNULL, stdout=log,
                                             stderr=subprocess.STDOUT)
             log.close()
-            self.game, self.held = game, {}
+            self.game, self.held, self.slot = game, {}, -1
             threading.Thread(target=self._wait, args=(self.process,), daemon=True).start()
         self.on_change()
 
@@ -142,21 +144,49 @@ class Runner:
             process.kill()
         self._wait(process)
 
+    def _keys(self, player):
+        """Las teclas de ese jugador: propias si el juego admite varios, o las mismas para todos."""
+        pads = self.game.get("pads")
+        return pads[(player - 1) % len(pads)] if pads else self.game["keys"]
+
     def press(self, player, button, down):
         with self.lock:
             if not self.game:
                 return
-            for key in self.game["keys"].get(button, []):
-                who = self.held.setdefault(key, set())
-                before = bool(who)
-                (who.add if down else who.discard)(player)
-                if bool(who) != before:
-                    self.keyboard.set(key, down)
+            keys = self._keys(player)
+            if self.game.get("cruise") and down:
+                # Al tocar A queda acelerando solo, para tener el pulgar libre; abajo o pausa lo sueltan
+                if button in ("a", "down", "start"):
+                    self._hold(player, keys["go"][0], False)
+                if button == "a":
+                    self._hold(player, keys["go"][0], True)
+            for key in keys.get(button, []):
+                if key.startswith("@"):
+                    if down:
+                        self._weapon(key)
+                else:
+                    self._hold(player, key, down)
+
+    def _hold(self, player, key, down):
+        who = self.held.setdefault(key, set())
+        before = bool(who)
+        (who.add if down else who.discard)(player)
+        if bool(who) != before:
+            self.keyboard.set(key, down)
+
+    def _weapon(self, key):
+        """Las armas van en grupos (F1, F2…): pasa al grupo siguiente o a otra del mismo."""
+        slots = self.game["slots"]
+        self.slot = (self.slot + (key == "@next" or self.slot < 0)) % len(slots)
+        self.keyboard.set(slots[self.slot], True)
+        self.keyboard.set(slots[self.slot], False)
 
     def release(self, player):
         """El celular se desconectó con botones pulsados."""
-        for button in (self.game or {}).get("keys", {}):
-            self.press(player, button, False)
+        with self.lock:
+            for key, who in self.held.items():
+                if player in who:
+                    self._hold(player, key, False)
 
     def _release_all(self):
         for key, who in self.held.items():

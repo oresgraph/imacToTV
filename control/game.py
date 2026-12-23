@@ -56,6 +56,12 @@ class Room:
                     player["stream"].put(None)
                 self._announce()
 
+    def roster(self):
+        """Quiénes están conectados, para los juegos que hacen un equipo por jugador."""
+        with self.lock:
+            return [{"name": p["name"] or f"Jugador {p['n']}", "color": COLORS[p["n"] - 1]}
+                    for p in sorted(self.players.values(), key=lambda p: p["n"]) if p["stream"]]
+
     def _forget_later(self, player_id, player):
         def forget():
             with self.lock:

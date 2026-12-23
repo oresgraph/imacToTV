@@ -129,8 +129,15 @@ Abre **Juegos** en la tele y que cada jugador escanee el QR: cada celular se vue
 - **Snake:** dos minutos. Comer da 1 punto; chocar quita 2 y le da 3 a la serpiente contra la que chocaste.
 - **Pong:** por equipos, o solo contra la tele.
 - **Doom, Blob Wars y SuperTux:** juegos libres que se instalan desde Ubuntu. Doom usa [Freedoom](https://freedoom.github.io), su
-  versión libre; si tienes el original, copia `DOOM.WAD` o `DOOM2.WAD` en `/srv/media/juegos/doom`. Son para un jugador: todos
-  los mandos mueven al mismo personaje, así que túrnense. Para no instalarlos, usa `WITH_GAMES=0`.
+  versión libre; si tienes el original, copia `DOOM.WAD` o `DOOM2.WAD` en `/srv/media/juegos/doom`.
+- **SuperTuxKart:** carreras para 1 a 4, cada celular con su propio mando. Elige **Pantalla dividida**, cada uno pulsa A para
+  entrar y otra vez A para confirmar su kart. En la carrera, toca A cuando empiece: acelera solo hasta que pulses abajo.
+- **Hedgewars:** batalla por turnos con un equipo por celular, o contra la tele si hay uno solo. A dispara (mantén pulsado para
+  más fuerza), Y cambia de tipo de arma y X elige otra del mismo tipo.
+- **Extreme Tux Racer** (descenso en la nieve) y **OpenArena** (disparos en 3D contra tres rivales, sin conexión a internet).
+
+Salvo SuperTuxKart y Hedgewars, los juegos instalados son para un jugador: todos los mandos mueven al mismo personaje, así que
+túrnense. La primera instalación descarga más de 1 GB; para no instalarlos, usa `WITH_GAMES=0`.
 
 En el mando, **Control TV** te devuelve al control de la tele (solo en los celulares que ya tienen el PIN).
 
@@ -229,6 +236,7 @@ control/notice.js          avisos en la tele (apagado automático)
 control/game.py            une los celulares con los juegos
 control/airplay.py         recibe la pantalla de un iPhone, iPad o Mac
 control/native.py          abre los juegos instalados (Doom y otros)
+control/titles.py          SuperTuxKart, Hedgewars, Extreme Tux Racer y OpenArena
 control/static/games.html  menú de juegos, trivia, snake y pong (en la tele)
 control/static/play.html   mando de juego (en el celular)
 session/zoom.py            fija el tamaño inicial de los sitios web

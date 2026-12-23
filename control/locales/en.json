@@ -261,5 +261,20 @@
  "Aquí no se puede cambiar el tamaño": "The size can't be changed here",
  "Reducir la página": "Make the page smaller",
  "Ampliar la página": "Make the page bigger",
- "Volver al tamaño normal": "Back to the normal size"
+ "Volver al tamaño normal": "Back to the normal size",
+ "Carreras de karts para 1 a 4, a pantalla dividida.": "Kart racing for 1 to 4, on a split screen.",
+ "Batalla de erizos por turnos: un equipo por celular.": "Turn-based hedgehog battle: one team per phone.",
+ "Baja la montaña nevada y atrapa los peces.": "Slide down the snowy mountain and catch the fish.",
+ "Disparos en 3D contra tres rivales.": "3D shooter against three rivals.",
+ "Acelerar": "Go",
+ "Derrapar": "Drift",
+ "Objeto": "Item",
+ "Nitro": "Nitro",
+ "Otra igual": "Similar",
+ "Truco": "Trick",
+ "Puntos": "Scores",
+ "SuperTuxKart": "SuperTuxKart",
+ "Hedgewars": "Hedgewars",
+ "Extreme Tux Racer": "Extreme Tux Racer",
+ "OpenArena": "OpenArena"
 }
