@@ -16,6 +16,11 @@ chmod 755 "$DEST"/session/*.sh "$DEST"/control/server.py
 TVHOME="$(getent passwd tv | cut -d: -f6)"
 install -o tv -g tv -m 644 "$DEST/session/autostart" "$TVHOME/.config/openbox/autostart"
 
+# No esperar 2 minutos al arrancar si falta el cable de red
+install -D -m 644 "$DEST/session/esperar-red.conf" \
+  /etc/systemd/system/systemd-networkd-wait-online.service.d/20-tv-casera.conf
+systemctl daemon-reload
+
 # Cierra Chrome con calma, para que guarde las sesiones iniciadas, y reinicia la tele.
 pkill -TERM -u tv -o -x chrome || true
 sleep 2

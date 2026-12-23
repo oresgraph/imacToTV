@@ -82,6 +82,9 @@ systemctl daemon-reload
 
 echo "==> 6/7 Que nunca se suspenda (también es servidor)"
 systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target >/dev/null
+install -D -m 644 "$DEST/session/esperar-red.conf" \
+  /etc/systemd/system/systemd-networkd-wait-online.service.d/20-tv-casera.conf
+systemctl daemon-reload
 systemctl enable --now ssh avahi-daemon >/dev/null 2>&1 || true
 
 if [ "$WITH_DOCKER" = "1" ]; then

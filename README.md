@@ -172,6 +172,7 @@ control/static/index.html    phone remote
 control/static/tv.html       TV home screen
 control/static/i18n.js       switches the language of both screens
 session/autostart            starts the graphical session (Openbox)
+session/esperar-red.conf     boots with cable or Wi-Fi, whichever is ready
 session/kiosk.sh             Chrome in kiosk mode, reopens if it closes
 session/run-control.sh       keeps the control server running
 servidor/docker-compose.yml  home services (Jellyfin, Portainer)

@@ -167,6 +167,7 @@ control/static/index.html  control para el celular
 control/static/i18n.js     cambia el idioma de las dos pantallas
 control/static/tv.html     pantalla de inicio de la tele
 session/autostart          arranque de la sesión gráfica (Openbox)
+session/esperar-red.conf   arranca con cable o Wi-Fi, lo que esté listo
 session/kiosk.sh           Chrome en modo kiosco, se relanza si se cierra
 session/run-control.sh     mantiene vivo el servidor de control
 servidor/docker-compose.yml  servicios internos (Jellyfin, Portainer)
