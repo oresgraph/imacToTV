@@ -6,6 +6,14 @@ TV Casera ("homemade TV") boots an old iMac straight into a Smart TV home screen
 Prime Video, Disney+, your own videos and more. You control it from any phone on the same network, and
 the same machine doubles as a home server with Docker and SSH. Built and tested on a late‑2012 iMac.
 
+![TV home screen with apps, iMac status and QR code](docs/tv-en.jpg)
+
+![Phone remote and settings](docs/remote-en.jpg)
+
+![Screen saver with a landscape photo and the time](docs/saver-en.jpg)
+
+<sub>Screenshots use sample data. Screen saver photo: Rbrechko, CC BY-SA 4.0, via Wikimedia Commons.</sub>
+
 ```
  Phone ──WiFi──▶ http://IMAC:8080  (web remote)
                        │
@@ -79,16 +87,28 @@ Scan the **QR code** on the home screen with your phone's camera. You can also o
 Always at hand: what's playing, your apps, play/pause, ±10 seconds and volume. When you change the
 volume, the TV shows the percentage on top of whatever is on screen.
 
-**Screen saver:** after 10 minutes with no activity and nothing playing, the TV goes black and shows only
-the time, which moves every minute. Any button on the remote, or the keyboard or mouse, wakes it.
+**Settings** (the sliders button) are saved on the iMac and apply right away:
+
+- **Sleep timer:** turn off in 30, 60 or 90 minutes, or when the video ends. The TV warns you one minute
+  before, and any button cancels it.
+- **Screen saver:** when it starts (10 minutes by default), with a black background, free photos from
+  the internet, your own photos or a mix. It never starts while something is playing.
+- **My photos:** upload them from the phone. They are stored only on the iMac, shrunk and without their
+  location. Anyone on your network who has the PIN can see them.
+- **Pointer:** speed (for each phone) and size.
+- **iMac status:** disk, memory, temperature, cable or Wi‑Fi, and internet speed. It's also on the home screen.
+
+Internet photos come from [Wikimedia Commons](https://commons.wikimedia.org) and always show their author and
+license. Internet speed is measured with Cloudflare's public service at startup and every 6 hours if nothing
+is playing; each test uses up to about 30 MB.
 
 **Turn off:** the power button on the remote shuts down the whole iMac, including Jellyfin and the other
 services, after asking you to confirm. To turn it back on, press the iMac's power button.
 
 **Time:** the TV uses the time zone of the last phone that opened the remote. If you travel or move, just open it there.
 
-**Language:** the remote uses your phone's language and the TV follows it. You can change it with the
-settings button. To add another one, copy `control/locales/en.json` to `xx.json` (for example `fr.json`),
+**Language:** the remote uses your phone's language and the TV follows it. You can change it in
+**Settings**. To add another one, copy `control/locales/en.json` to `xx.json` (for example `fr.json`),
 change `_name` and translate the text on the right. Anything missing shows in Spanish.
 
 ### Add or remove apps
@@ -159,8 +179,7 @@ Settings live in `/home/tv/.config/tv-casera.env`. Restart after changing them.
 | Choppy video | Try the NVIDIA driver: `sudo WITH_NVIDIA=1 ./install.sh`. An SSD also helps a lot |
 | Netflix in low quality | That's normal: on Linux, Netflix reaches 720p–1080p |
 | Google won't let you sign in | Try again; if it persists, sign in at youtube.com from the YouTube tile |
-| Pointer too big or too small | Change `TV_CURSOR_SIZE=` (24, 32, 48, 64 or 96) |
-| Screen saver too soon or too late | Change `TV_SCREENSAVER_MINUTES=` (`0` turns it off) |
+| Pointer or screen saver not to your liking | Change them in **Settings** on the remote |
 | Change the PIN | Edit `TV_PIN=` |
 | See the remote's errors | `sudo tail -f /home/tv/.cache/tv-control.log` |
 | Restart only the TV | `sudo systemctl stop getty@tty1; sleep 5; sudo systemctl start getty@tty1` |
@@ -175,7 +194,12 @@ control/apps.json            apps on the TV and the remote
 control/locales/             translations (English, Portuguese…)
 control/dial.py              YouTube cast icon (DIAL)
 control/volume-osd.js        on-screen volume
-control/screensaver.js       screen saver with the time
+control/screensaver.js       screen saver: black or photos, with the time
+control/settings.py          settings changed from the phone
+control/photos.py            your photos and the free ones from Wikimedia Commons
+control/system.py            disk, memory, temperature, network and internet speed
+control/notice.js            on-screen notices (sleep timer)
+docs/                        screenshots for this page
 control/static/index.html    phone remote
 control/static/tv.html       TV home screen
 control/static/i18n.js       switches the language of both screens

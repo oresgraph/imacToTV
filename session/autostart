@@ -8,13 +8,9 @@ xset s off
 xset s noblank
 xset -dpms
 
-# Puntero grande, para verlo desde el sofá. Tamaños: 24, 32, 48, 64 o 96
-export XCURSOR_THEME=Adwaita XCURSOR_SIZE="${TV_CURSOR_SIZE:-96}"
-mkdir -p "$HOME/.config/gtk-3.0"
-printf '[Settings]\ngtk-cursor-theme-name=%s\ngtk-cursor-theme-size=%s\n' \
-  "$XCURSOR_THEME" "$XCURSOR_SIZE" > "$HOME/.config/gtk-3.0/settings.ini"
-printf 'Xcursor.theme: %s\nXcursor.size: %s\n' "$XCURSOR_THEME" "$XCURSOR_SIZE" | xrdb -nocpp -merge
-xsetroot -cursor_name left_ptr
+# Puntero grande, para verlo desde el sofá. El tamaño se elige en el control (ver kiosk.sh)
+export XCURSOR_THEME=Adwaita
+XCURSOR_SIZE="${TV_CURSOR_SIZE:-96}" xsetroot -cursor_name left_ptr
 
 # Oculta el puntero cuando no se mueve
 unclutter -idle 3 -root &

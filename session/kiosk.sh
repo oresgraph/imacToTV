@@ -9,7 +9,19 @@ for _ in $(seq 1 30); do
   sleep 0.5
 done
 
+# Tamaño del puntero: el elegido en el control o, si no, TV_CURSOR_SIZE
+cursor() {
+  export XCURSOR_THEME=Adwaita XCURSOR_SIZE
+  XCURSOR_SIZE="$(cd /opt/tv-casera/control && python3 -c 'import settings; print(settings.load()["cursor_size"])')"
+  : "${XCURSOR_SIZE:=96}"
+  mkdir -p "$HOME/.config/gtk-3.0"
+  printf '[Settings]\ngtk-cursor-theme-name=%s\ngtk-cursor-theme-size=%s\n' \
+    "$XCURSOR_THEME" "$XCURSOR_SIZE" > "$HOME/.config/gtk-3.0/settings.ini"
+  printf 'Xcursor.theme: %s\nXcursor.size: %s\n' "$XCURSOR_THEME" "$XCURSOR_SIZE" | xrdb -nocpp -merge
+}
+
 while true; do
+  cursor
   # Evita el aviso de "Chrome no se cerró correctamente"
   PREF="$PROFILE/Default/Preferences"
   if [ -f "$PREF" ]; then

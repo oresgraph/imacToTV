@@ -6,6 +6,14 @@ La iMac arranca directo en una pantalla de inicio tipo Smart TV (YouTube, Netfli
 Prime Video, Disney+, "Mis videos" y más). Se controla desde cualquier celular de la misma red. Al
 mismo tiempo funciona como servidor interno con Docker y SSH.
 
+![Inicio de la tele con las apps, el estado de la iMac y el QR](docs/tv-es.jpg)
+
+![Control del celular y configuración](docs/remote-es.jpg)
+
+![Protector de pantalla con un paisaje y la hora](docs/saver-es.jpg)
+
+<sub>Las capturas usan datos de ejemplo. Foto del protector: Rbrechko, CC BY-SA 4.0, vía Wikimedia Commons.</sub>
+
 ```
  Celular ──WiFi──▶ http://IMAC:8080  (control remoto web)
                         │
@@ -72,8 +80,20 @@ Después, en el navegador elige **"Agregar a pantalla de inicio"** para tenerlo 
 
 Siempre a mano: qué se está viendo, las apps, pausa, ±10 segundos y el volumen.
 
-**Protector de pantalla:** tras 10 minutos sin actividad y sin nada reproduciéndose, la tele queda en negro
-con solo la hora, que cambia de lugar cada minuto. Cualquier botón del control, el teclado o el ratón la despierta.
+La **Configuración** (el botón de los deslizadores) se guarda en la iMac y se aplica al momento:
+
+- **Apagado automático:** en 30, 60 o 90 minutos, o al terminar el video. La tele avisa un minuto antes, y
+  cualquier botón lo cancela.
+- **Protector de pantalla:** cuándo aparece (10 minutos al principio) y con qué fondo: negro, fotos libres de
+  internet, tus fotos o una mezcla. Nunca aparece mientras se reproduce algo.
+- **Mis fotos:** se suben desde el celular. Se guardan solo en la iMac, más pequeñas y sin su ubicación.
+  Quien esté en tu red y tenga el PIN puede verlas.
+- **Puntero:** velocidad (en cada celular) y tamaño.
+- **Estado de la iMac:** disco, memoria, temperatura, cable o Wi‑Fi y velocidad de internet. También está en el inicio de la tele.
+
+Las fotos de internet vienen de [Wikimedia Commons](https://commons.wikimedia.org) y siempre muestran su autor y
+licencia. La velocidad se mide con el servicio público de Cloudflare al arrancar y cada 6 horas si no se
+está reproduciendo nada; cada medición gasta hasta unos 30 MB.
 
 **Apagar:** el botón de apagado del control apaga toda la iMac, también Jellyfin y los demás servicios, y antes
 pide confirmación. Para encenderla de nuevo hay que pulsar el botón de la iMac.
@@ -82,7 +102,7 @@ pide confirmación. Para encenderla de nuevo hay que pulsar el botón de la iMac
 basta con abrirlo allí. No se consulta ningún servicio de ubicación.
 
 **Idioma:** el control usa el idioma del celular (español, inglés o portugués) y la tele lo sigue. Se puede
-cambiar en el botón de ajustes. Para agregar otro, copia `control/locales/en.json` como `xx.json` (`fr.json`,
+cambiar en **Configuración**. Para agregar otro, copia `control/locales/en.json` como `xx.json` (`fr.json`,
 por ejemplo), cambia `_name` y traduce los textos de la derecha. Lo que falte se verá en español.
 
 ### Agregar o quitar apps
@@ -154,8 +174,7 @@ ssh -t admin@IP_DE_LA_IMAC 'sudo bash ~/tv-casera/actualizar.sh'
 | Video entrecortado | Prueba el driver NVIDIA: `sudo WITH_NVIDIA=1 ./install.sh`. Cambiar a SSD también ayuda mucho |
 | Netflix en baja calidad | Es normal: en Linux, Netflix llega a 720p–1080p |
 | Google no deja iniciar sesión | Reintenta; si persiste, inicia sesión en youtube.com desde el mosaico YouTube (no desde Enviar a la TV) |
-| Puntero muy grande o muy chico | Cambia `TV_CURSOR_SIZE=` (24, 32, 48, 64 o 96) en `/home/tv/.config/tv-casera.env` y reinicia la tele |
-| El protector sale muy pronto o muy tarde | Cambia `TV_SCREENSAVER_MINUTES=` (`0` lo desactiva) en `/home/tv/.config/tv-casera.env` y reinicia la tele |
+| El puntero o el protector no te gustan | Cámbialos en **Configuración**, en el control |
 | Cambiar el PIN | Edita `TV_PIN=` en `/home/tv/.config/tv-casera.env` y reinicia |
 | Ver errores del control | `sudo tail -f /home/tv/.cache/tv-control.log` |
 | Reiniciar solo la tele | `sudo systemctl stop getty@tty1; sleep 5; sudo systemctl start getty@tty1` |
@@ -170,7 +189,12 @@ control/locales/           traducciones (inglés, portugués…)
 control/dial.py            icono de cast de YouTube (DIAL)
 control/volume-osd.js      volumen en pantalla
 actualizar.sh              instala cambios sin repetir todo el instalador
-control/screensaver.js     protector de pantalla con la hora
+control/screensaver.js     protector de pantalla: negro o fotos, con la hora
+control/settings.py        ajustes que se cambian desde el celular
+control/photos.py          tus fotos y las libres de Wikimedia Commons
+control/system.py          disco, memoria, temperatura, red y velocidad de internet
+control/notice.js          avisos en la tele (apagado automático)
+docs/                      capturas de esta página
 control/static/index.html  control para el celular
 control/static/i18n.js     cambia el idioma de las dos pantallas
 control/static/tv.html     pantalla de inicio de la tele

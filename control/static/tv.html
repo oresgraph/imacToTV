@@ -18,6 +18,8 @@
   header { grid-column:1/-1; display:flex; justify-content:space-between; align-items:flex-start; }
   .brand { display:flex; align-items:center; gap:1.4vh; font-size:2.6vh; font-weight:700; padding-top:1vh; }
   .brand svg { width:4.4vh; height:4.4vh; }
+  #sys { display:flex; gap:3.4vh; margin-top:2.6vh; font-size:2.1vh; min-height:6.4vh; }
+  #sys span { display:block; color:#b6bac8; } #sys b { display:block; font-size:2.7vh; font-weight:600; margin-top:.3vh; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .when { text-align:right; }
   #clock { font-size:7vh; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
   #clock small { font-size:2.8vh; font-weight:600; margin-left:1vh; }
@@ -48,10 +50,10 @@
 <div class="glow"></div><div class="glow"></div>
 <main>
   <header>
-    <div class="brand">
+    <div><div class="brand">
       <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8.5 21h7"/><path d="M10.5 8v5l4-2.5z" fill="#fff"/></svg>
       TV Casera
-    </div>
+    </div><div id="sys" data-dyn></div></div>
     <div class="when"><div id="clock" data-dyn></div><div id="date" data-dyn></div></div>
   </header>
 
@@ -199,7 +201,25 @@ async function info() {
     $('qr').innerHTML = qrSvg(link);
   } catch (e) { console.error(e); }
 }
-info(); setInterval(info, 10000);
+
+// Estado de la iMac: disco, memoria, temperatura, red y velocidad de internet
+async function system() {
+  let s;
+  try { s = await (await fetch('/api/system')).json(); } catch (e) { return; }
+  const num = (v, d = 0) => v.toLocaleString(i18n.lang, { maximumFractionDigits:d }), v = s.speed;
+  const items = [
+    ['Disco', t('{a} GB libres', { a:num(s.disk_free / 1e9) })],
+    ['Memoria', s.memory_used && t('{a} de {b} GB', { a:num(s.memory_used / 2 ** 30, 1), b:num(s.memory_total / 2 ** 30, 1) })],
+    ['Temperatura', s.temperature && s.temperature + ' °C'],
+    ['Conexión', { cable:t('Cable'), wifi:'Wi-Fi' }[s.network] || t('Sin conexión')],
+    ['Internet', v.running ? t('Midiendo…') : v.down && `↓ ${num(v.down)} · ↑ ${num(v.up)} Mbps`],
+  ];
+  $('sys').replaceChildren(...items.filter(i => i[1]).map(([k, text]) => {
+    const d = document.createElement('div'), name = document.createElement('span'), val = document.createElement('b');
+    name.textContent = t(k); val.textContent = text; d.append(name, val); return d;
+  }));
+}
+info().then(system); setInterval(info, 10000); setInterval(system, 5000);
 </script>
 </body>
 </html>

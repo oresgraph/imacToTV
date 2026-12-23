@@ -8,3 +8,5 @@ tv-casera-region.json
 __pycache__/
 *.pyc
 .DS_Store
+tv-casera-settings.json
+tv-casera-photos/

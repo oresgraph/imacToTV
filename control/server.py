@@ -5,6 +5,7 @@ Controla el Chrome en modo kiosco a través de su puerto de depuración
 (solo accesible desde la propia iMac) y usa xdotool para teclado y ratón.
 Sin dependencias fuera de Ubuntu: python3 + python3-websocket.
 """
+import base64
 import json
 import os
 import re
@@ -21,15 +22,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import websocket  # paquete python3-websocket
 
 import dial
+import photos
+import settings
+import system
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(BASE, "static")
 PORT = int(os.environ.get("TV_PORT", "8080"))
 PIN = os.environ.get("TV_PIN", "").strip()
-try:  # minutos sin uso para mostrar el protector de pantalla; 0 lo desactiva
-    SAVER_MINUTES = float(os.environ.get("TV_SCREENSAVER_MINUTES") or 10)
-except ValueError:
-    SAVER_MINUTES = 10.0
 CDP = "http://127.0.0.1:9222"
 HOME = f"http://127.0.0.1:{PORT}/tv"
 
@@ -225,7 +225,7 @@ if(v.paused){v.play();return 'play'} v.pause(); return 'pause'})()"""
 
 MEDIA_JS = """(()=>{const vs=[...document.querySelectorAll('video,audio')];
 const v=vs.find(x=>x.readyState>0&&x.duration>0); if(!v) return null;
-return {paused:v.paused,time:v.currentTime,duration:isFinite(v.duration)?v.duration:null}})()"""
+return {paused:v.paused,ended:v.ended,time:v.currentTime,duration:isFinite(v.duration)?v.duration:null}})()"""
 # Netflix y otros fallan si se les mueve el video por código: ahí se usan las flechas.
 SEEK_BY_JS = ("youtube.com", "127.0.0.1", "localhost")
 
@@ -351,7 +351,8 @@ def status():
     except Exception:
         return {"ok": False, "error": "Chrome todavía no está listo"}
     out = {"ok": True, "title": "", "url": "", "app": None, "media": None,
-           "volume": None, "muted": False, "youtube_tv": tv_mode.ws is not None}
+           "volume": None, "muted": False, "youtube_tv": tv_mode.ws is not None,
+           "sleep": sleep_timer.public()}
     if p:
         out.update(title=p[0].get("title", ""), url=p[0].get("url", ""))
         out["app"] = app_for(out["url"])
@@ -409,78 +410,237 @@ def save_region(data):
         os.replace(REGION_FILE + ".tmp", REGION_FILE)
 
 
+def on_every_page(expression):
+    """Ejecuta algo en las páginas abiertas y devuelve lo que contestan."""
+    values = []
+    for page in pages():
+        res = cdp_call("Runtime.evaluate", {"expression": expression, "returnByValue": True}, page)
+        values.append(res.get("result", {}).get("value"))
+    return values
+
+
 class ScreenSaver:
-    """Negro con la hora cuando nadie usa la tele y no hay nada reproduciéndose."""
+    """Negro o fotos, con la hora, cuando nadie usa la tele y no hay nada reproduciéndose."""
 
     def __init__(self):
         with open(os.path.join(BASE, "screensaver.js"), encoding="utf-8") as f:
             self.js = f.read()
         self.lock = threading.Lock()
-        self.active = time.monotonic()
+        self.active = self.touched = time.monotonic()  # último uso; último uso de una persona
         self.shown = False
-        if SAVER_MINUTES > 0:
-            threading.Thread(target=self._loop, daemon=True).start()
+        self.forced = None  # cuándo se pidió "Ver ahora"
+        self.playing = False
+        self.next_photo = 0
+        self.album = photos.Album()
+        self.soon = threading.Event()
+        threading.Thread(target=self._loop, daemon=True).start()
 
-    def _call(self, show=None):
+    def _call(self, show=None, photo=None, cfg=None):
         region = load_region()
         opts = {"show": show, "timezone": region.get("timezone"), "lang": region.get("lang", "es"),
                 "hour12": region.get("hour12", True)}
-        found = []
-        for page in pages():
-            res = cdp_call("Runtime.evaluate", {"expression": f"({self.js})({json.dumps(opts)})",
-                                                "returnByValue": True}, page)
-            value = res.get("result", {}).get("value")
-            if value and value["visible"]:
-                found.append(value)
-        return found
+        if cfg:
+            opts.update(clock=cfg["saver_clock"], photos=cfg["saver_source"] != "black")
+        if photo:
+            opts["photo"] = {"data": base64.b64encode(photo[0]).decode(), "credit": photo[1]}
+        return [v for v in on_every_page(f"({self.js})({json.dumps(opts)})") if v and v["visible"]]
 
     def wake(self):
         """Hubo actividad. Devuelve True si la pantalla estaba en reposo."""
         with self.lock:
-            self.active = time.monotonic()
+            self.active = self.touched = time.monotonic()
+            self.forced = None
             was, self.shown = self.shown, False
             if was:
                 self._call(show=False)
             return was
 
+    def preview(self):
+        with self.lock:
+            self.forced = time.monotonic()
+        self.soon.set()
+
+    def refresh(self):
+        """Cambió algún ajuste: que se note enseguida si el protector está puesto."""
+        self.next_photo = 0
+        self.album.refresh(settings.load())
+        self.soon.set()
+
     def _loop(self):
-        limit = SAVER_MINUTES * 60
         while True:
-            time.sleep(min(5, limit / 4))
+            self.soon.wait(1 if self.shown else 5)
+            self.soon.clear()
             try:
-                with self.lock:
-                    now = time.monotonic()
-                    found = self._call()
-                    if any(p["playing"] for p in found):
-                        self.active = now
-                    elif found:  # teclado y ratón conectados a la iMac
-                        self.active = max(self.active, now - min(p["idle"] for p in found))
-                    idle = now - self.active >= limit
-                    if idle and found:
-                        self._call(show=True)
-                    elif self.shown:
-                        self._call(show=False)
-                    self.shown = idle
+                self.check()
             except Exception:
                 pass  # Chrome está arrancando o la página está cambiando
+
+    def check(self):
+        with self.lock:
+            self._step(settings.load())
+
+    def _step(self, cfg):
+        now = time.monotonic()
+        found = self._call()
+        self.playing = any(p["playing"] for p in found)
+        if found:  # teclado y ratón conectados a la iMac
+            self.active = max(self.active, now - min(p["idle"] for p in found))
+            inputs = [p["touched"] for p in found if p["touched"] is not None]
+            touched = now - min(inputs) if inputs else 0
+            if touched > self.touched + .5:
+                self.touched = touched
+                if self.forced and touched > self.forced:
+                    self.forced = None
+        if self.playing:
+            self.active = now
+        limit = cfg["saver_minutes"] * 60
+        show = bool(found) and (self.forced is not None or 0 < limit <= now - self.active)
+        if show:
+            photo = None
+            if cfg["saver_source"] != "black" and now >= self.next_photo:
+                photo = self.album.next(cfg)
+                self.next_photo = now + (cfg["saver_seconds"] if photo else 5)
+                self.album.refresh(cfg)
+            self._call(True, photo, cfg)
+        elif self.shown:
+            self._call(show=False)
+        if not show:
+            self.next_photo = 0
+        self.shown = show
 
 
 POWEROFF = ("sudo", "-n", "/usr/bin/systemctl", "poweroff")
 
 
-def power_off():
-    """Apaga el equipo. El permiso lo da session/apagar.sudoers."""
+def check_power_off():
+    """El permiso para apagar lo da session/apagar.sudoers."""
     check = subprocess.run(["sudo", "-n", "-l", *POWEROFF[2:]], check=False, timeout=5,
                            capture_output=True)
     if check.returncode != 0:
         raise ValueError("Falta el permiso para apagar. Ejecuta actualizar.sh en la iMac")
+
+
+def power_off():
+    check_power_off()
     print("Apagado desde el control", flush=True)
     # Un momento después, para que el celular alcance a recibir la respuesta
     threading.Timer(1, lambda: subprocess.run(POWEROFF, check=False)).start()
 
 
+def notice(text, seconds):
+    """Muestra un aviso en la tele, en su idioma."""
+    text = translate(text, load_region().get("lang", "es")) if text else ""
+    try:
+        on_every_page(f"({NOTICE_JS})({json.dumps(text)}, {seconds})")
+    except Exception as e:
+        print(f"No pude mostrar el aviso: {e}", flush=True)
+
+
+class SleepTimer:
+    """Apaga la tele en unos minutos o al terminar el video. Avisa un minuto antes, y
+    cualquier botón durante ese minuto lo cancela."""
+    WARNING = float(os.environ.get("TV_SLEEP_WARNING", 60))
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.at = self.warned = self.seen = None
+        self.video = False
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def set(self, minutes=0, video=False):
+        minutes = float(minutes or 0)
+        if not 0 <= minutes <= 600:
+            raise ValueError("Ajuste no válido")
+        if minutes or video:
+            check_power_off()
+        if video and not self._media():
+            raise ValueError("No hay ningún video reproduciéndose")
+        with self.lock:
+            if self.warned:
+                notice("", 0)
+            self.at = time.monotonic() + minutes * 60 if minutes else None
+            self.warned, self.video, self.seen = None, bool(video), None
+
+    def public(self):
+        if self.at:
+            return {"seconds": max(0, round(self.at - time.monotonic()))}
+        return {"video": True} if self.video else None
+
+    @staticmethod
+    def _media():
+        """Qué video es y por dónde va. La identidad es la dirección sin sus adornos."""
+        media = run_js(MEDIA_JS)
+        if not media or not media.get("duration") or media["duration"] < 90:
+            return None  # menos de minuto y medio: un anuncio o un avance
+        url = urllib.parse.urlparse(main_page().get("url", ""))
+        video = re.search(r"[?&]v=([\w-]+)", url.query and "?" + url.query or url.fragment)
+        media["id"] = video.group(1) if video else url.path + url.fragment
+        return media
+
+    def _finished(self):
+        now, before = self._media(), self.seen
+        if now and now["ended"]:
+            return True
+        if now:
+            self.seen = now
+        near_end = before and before["time"] > before["duration"] * .85
+        return bool(near_end and (not now or now["id"] != before["id"] or now["time"] < before["time"] - 60))
+
+    def _loop(self):
+        while True:
+            time.sleep(1)
+            try:
+                with self.lock:
+                    self._step()
+            except Exception as e:
+                if self.at and time.monotonic() > self.at + 30:
+                    self.at = self.warned = None
+                    print(f"Temporizador: {e}", flush=True)
+
+    def _step(self):
+        now = time.monotonic()
+        if self.video and self._finished():
+            run_js("document.querySelectorAll('video,audio').forEach(v => v.pause())")
+            self.video, self.at = False, now + self.WARNING
+        if not self.at:
+            return
+        if self.warned:
+            try:
+                saver.check()  # ¿tocaron el teclado o el ratón en este último segundo?
+            except Exception:
+                pass
+        if self.warned and saver.touched > self.warned:
+            self.at = self.warned = None
+            notice("Apagado cancelado", 4)
+        elif not self.warned and self.at - now <= self.WARNING:
+            self.warned = now
+            notice("La tele se apaga en un minuto. Pulsa cualquier botón para seguir viendo", self.WARNING)
+        elif now >= self.at:
+            self.at = self.warned = None
+            power_off()
+
+
+def apply_settings(changes):
+    changed = settings.save(changes)
+    if "cursor_size" in changed:
+        # Chrome lee el tamaño al abrirse: kiosk.sh lo vuelve a abrir solo, con el nuevo
+        browser = cdp_http("/json/version")
+        ws = connect(browser)
+        try:
+            ws_call(ws, 1, "Browser.close")
+        except Exception:
+            pass  # se cerró antes de contestar
+        finally:
+            ws.close()
+    if any(k.startswith("saver") for k in changed):
+        saver.refresh()
+
+
+with open(os.path.join(BASE, "notice.js"), encoding="utf-8") as _f:
+    NOTICE_JS = _f.read()
 overlay = VolumeOverlay()
 saver = ScreenSaver()
+sleep_timer = SleepTimer()
 app_data = {}  # lo que YouTube TV publica para el celular (screenId)
 
 
@@ -503,6 +663,13 @@ def run_command(data):
     elif cmd == "playpause":
         if run_js(PLAY_PAUSE_JS) == "none":
             xdo("key", "space")
+    elif cmd == "screensaver":
+        saver.preview()
+    elif cmd == "speedtest":
+        system.speed.start()
+    elif cmd == "sleep":
+        sleep_timer.set(data.get("minutes"), data.get("video"))
+        return "Temporizador puesto" if sleep_timer.public() else "Temporizador quitado"
     elif cmd == "poweroff":
         power_off()
         return "Apagando…"
@@ -658,6 +825,19 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/status":
                 return self._json(200, status())
+            if path == "/api/system":
+                return self._json(200, system.info())
+            if path == "/api/settings" and self.command == "GET":
+                return self._json(200, settings.load())
+            if path == "/api/photos" and self.command == "GET":
+                return self._json(200, photos.mine())
+            if path.startswith("/api/photos/"):
+                photo_id = path.rsplit("/", 1)[1]
+                if self.command == "GET":
+                    return self._send(200, photos.read(photo_id), "image/jpeg")
+                if self.command == "DELETE":
+                    photos.delete(photo_id)
+                    return self._json(200, {"ok": True})
             if self.command != "POST":  # una web no debe poder dar órdenes con un simple enlace
                 return self._json(405, {"ok": False, "error": "No existe"})
             if path in ("/api/open", "/api/cmd") and saver.wake() \
@@ -670,6 +850,9 @@ class Handler(BaseHTTPRequestHandler):
                         {"cmd": APP_COMMANDS[target]})})
                 return self._json(200, {"ok": True, "message": "Abriendo en la TV",
                                         "url": open_url(target)})
+            if path == "/api/settings":
+                apply_settings(data)
+                return self._json(200, {"ok": True, "message": "Guardado"})
             if path == "/api/region":
                 save_region(data)
                 return self._json(200, {"ok": True})
@@ -697,14 +880,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, f.read(), STATIC_FILES[name])
         self._send(404, "No existe", "text/plain")
 
+    def _upload(self, query):
+        length = max(int(self.headers.get("Content-Length", 0) or 0), 0)
+        if not self._authed(query) or length > photos.MAX_BYTES:
+            self.close_connection = True  # no vale la pena recibirla
+            return self._json(*((413, {"ok": False, "error": "Esa foto es demasiado grande"})
+                                if self._authed(query) else (401, {"ok": False, "error": "PIN incorrecto"})))
+        try:
+            return self._json(200, {"ok": True, "id": photos.add(self.rfile.read(length))})
+        except (ValueError, OSError) as e:
+            return self._json(400, {"ok": False, "error": str(e)})
+
     def do_POST(self):
         u = urllib.parse.urlparse(self.path)
+        if u.path == "/api/photos":
+            return self._upload(urllib.parse.parse_qs(u.query))
         if u.path.startswith("/apps/"):
             return self._dial("POST", u.path)
         self._api(u.path, self._body(), urllib.parse.parse_qs(u.query))
 
     def do_DELETE(self):
-        self._dial("DELETE", urllib.parse.urlparse(self.path).path)
+        u = urllib.parse.urlparse(self.path)
+        if u.path.startswith("/api/"):
+            return self._api(u.path, self._body(), urllib.parse.parse_qs(u.query))
+        self._dial("DELETE", u.path)
 
     def do_OPTIONS(self):
         self._dial("OPTIONS", urllib.parse.urlparse(self.path).path)
@@ -712,5 +911,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     dial.start_discovery(PORT)
+    system.speed.watch(busy=lambda: saver.playing)
     print(f"TV Casera escuchando en http://{lan_ip()}:{PORT}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

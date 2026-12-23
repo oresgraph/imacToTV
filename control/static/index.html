@@ -84,10 +84,35 @@
   dialog h2 { font-size:19px; } dialog p { color:#c8ccd8; margin:6px 0 14px; font-size:15px; }
   dialog .row { margin-top:12px; }
   #pin { text-align:center; font-size:26px; letter-spacing:.3em; }
-  .lang { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
-  .lang select { font:inherit; color:inherit; background:var(--btn); border:0; border-radius:14px; height:48px; padding:0 14px; }
-  #toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translate(-50%,-90px); max-width:calc(100vw - 32px); background:#f3f4f7; color:#0b0c11; padding:12px 18px; border-radius:22px; font-size:15px; font-weight:600; transition:transform .2s; pointer-events:none; z-index:9; }
+  #toast { border:0; margin:0; right:auto; bottom:auto; display:block; position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translate(-50%,-90px); max-width:calc(100vw - 32px); background:#f3f4f7; color:#0b0c11; padding:12px 18px; border-radius:22px; font-size:15px; font-weight:600; transition:transform .2s; pointer-events:none; z-index:9; }
   #toast.show { transform:translate(-50%,0); }
+
+  /* Configuración: ocupa toda la pantalla */
+  #setBox { width:100%; max-width:480px; height:100dvh; max-height:none; border-radius:0; padding:0; background:var(--bg); }
+  #setBox[open] { display:flex; flex-direction:column; }
+  .sethead { display:flex; align-items:center; gap:12px; padding:calc(env(safe-area-inset-top) + 12px) 16px 10px; }
+  .sethead h2 { font-size:22px; flex:1; } .sethead button { width:48px; border-radius:50%; }
+  .sets { flex:1; overflow-y:auto; padding:4px 16px calc(env(safe-area-inset-bottom) + 24px); display:flex; flex-direction:column; gap:14px; }
+  .sets section { background:var(--card); border-radius:22px; padding:16px; flex:none; }
+  .sets h3 { font-size:17px; margin-bottom:4px; }
+  .sets p { margin:6px 0 0; font-size:14px; }
+  .opt { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; }
+  .opt > span { min-width:0; }
+  .opt select { font:inherit; color:inherit; background:var(--btn); border:0; border-radius:14px; height:48px; padding:0 12px; max-width:58%; }
+  .opt input[type=range] { max-width:55%; }
+  .opt input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; width:56px; height:32px; border-radius:16px; background:#454a59; position:relative; cursor:pointer; transition:background .2s; }
+  .opt input[type=checkbox]::after { content:""; position:absolute; left:4px; top:4px; width:24px; height:24px; border-radius:50%; background:#fff; transition:transform .2s; }
+  .opt input:checked { background:var(--acc); } .opt input:checked::after { transform:translateX(24px); }
+  .opt b { font-variant-numeric:tabular-nums; text-align:right; }
+  .sets .row { margin-top:10px; }
+  .sets button[aria-pressed=true] { background:var(--acc); color:#06132e; font-weight:700; }
+  #photos { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  #photos:empty { display:none; }
+  #photos div { position:relative; aspect-ratio:4/3; border-radius:12px; overflow:hidden; background:var(--btn); }
+  #photos img { width:100%; height:100%; object-fit:cover; display:block; }
+  #photos button { position:absolute; right:0; top:0; width:44px; min-height:44px; background:none; }
+  #photos button svg { width:26px; height:26px; padding:5px; border-radius:50%; background:#000b; }
+  [hidden] { display:none !important; }
   @media (max-height:620px) { #apps span { display:none; } #app { gap:8px; } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
@@ -106,6 +131,7 @@
   <symbol id="vol" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
   <symbol id="power" viewBox="0 0 24 24"><path d="M12 3v9M6.5 7a8 8 0 1 0 11 0"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
   <symbol id="pad-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="mouse" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2.5 6z"/></symbol>
@@ -118,7 +144,7 @@
   <header>
     <div class="now"><div id="title" data-dyn>Conectando…</div><div id="sub" data-dyn>TV Casera</div></div>
     <button id="power-btn" aria-label="Apagar la TV"><svg class="i"><use href="#power"/></svg></button>
-    <button id="settings" aria-label="Ajustes"><svg class="i"><use href="#gear"/></svg></button>
+    <button id="settings" aria-label="Configuración"><svg class="i"><use href="#gear"/></svg></button>
   </header>
   <div id="bar"><i></i></div>
   <nav aria-label="Aplicaciones"><div id="apps" data-dyn></div></nav>
@@ -195,14 +221,66 @@
 <dialog id="pinBox"><form method="dialog" id="pinForm">
   <h2>PIN de la TV</h2><p>Está en la pantalla de inicio de la tele, debajo del código QR.</p>
   <input id="pin" type="text" inputmode="numeric" autocomplete="off" aria-label="PIN">
-  <label class="lang"><span>Idioma</span><select id="lang" data-dyn></select></label>
-  <div class="row"><button type="button" id="reload">Recargar la tele</button><button class="pri" type="submit">Guardar</button></div>
+  <div class="row"><button type="button" id="pinCancel">Cancelar</button><button class="pri" type="submit">Guardar</button></div>
 </form></dialog>
+<dialog id="setBox" aria-labelledby="setTitle">
+  <div class="sethead"><h2 id="setTitle">Configuración</h2><button id="setClose" aria-label="Cerrar"><svg class="i"><use href="#x"/></svg></button></div>
+  <div class="sets">
+    <section>
+      <h3>Apagado automático</h3>
+      <div class="row"><button data-sleep="30">30 min</button><button data-sleep="60">60 min</button><button data-sleep="90">90 min</button></div>
+      <div class="row"><button data-sleep="video">Al terminar el video</button><button id="sleepOff">Quitar</button></div>
+      <p id="sleepText" data-dyn></p>
+    </section>
+
+    <section>
+      <h3>Protector de pantalla</h3>
+      <label class="opt"><span>Aparece tras</span><select data-set="saver_minutes">
+        <option value="1">1 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="30">30 min</option><option value="0">Nunca</option></select></label>
+      <label class="opt"><span>Fondo</span><select data-set="saver_source">
+        <option value="black">Negro</option><option value="web">Fotos de internet</option><option value="mine">Mis fotos</option><option value="mix">Internet y mis fotos</option></select></label>
+      <label class="opt" data-when="web mix"><span>Tema</span><select data-set="saver_topic">
+        <option value="all">Todos</option><option value="landscapes">Paisajes</option><option value="space">Espacio</option></select></label>
+      <label class="opt" data-when="web mix mine"><span>Cambiar de foto cada</span><select data-set="saver_seconds">
+        <option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option></select></label>
+      <label class="opt"><span>Mostrar la hora y la fecha</span><input type="checkbox" role="switch" data-set="saver_clock"></label>
+      <div class="row"><button id="saverNow">Ver ahora en la tele</button></div>
+    </section>
+
+    <section>
+      <h3>Mis fotos</h3>
+      <p>Se guardan solo en la iMac, sin la ubicación donde se tomaron.</p>
+      <div class="row"><button id="photoAdd">Agregar fotos</button></div>
+      <input id="photoFile" type="file" accept="image/*" multiple hidden>
+      <div id="photos" data-dyn></div>
+    </section>
+
+    <section>
+      <h3>Puntero</h3>
+      <label class="opt"><span>Velocidad en este celular</span><input id="speed" type="range" min="0.4" max="2.4" step="0.1"></label>
+      <label class="opt"><span>Tamaño</span><select data-set="cursor_size">
+        <option value="32">Pequeño</option><option value="64">Mediano</option><option value="96">Grande</option></select></label>
+      <p>Al cambiar el tamaño, la tele se cierra y vuelve al inicio en unos segundos.</p>
+    </section>
+
+    <section>
+      <h3>Estado de la iMac</h3>
+      <div id="sys" data-dyn></div>
+      <div class="row"><button id="speedNow">Medir la velocidad de internet</button></div>
+    </section>
+
+    <section>
+      <h3>General</h3>
+      <label class="opt"><span>Idioma</span><select id="lang" data-dyn></select></label>
+      <div class="row"><button id="pinEdit">Escribir el PIN</button><button id="reload">Recargar la tele</button></div>
+    </section>
+  </div>
+</dialog>
 <dialog id="offBox"><form method="dialog">
   <h2>¿Apagar la TV?</h2><p>Se apaga toda la iMac, también Jellyfin y los demás servicios. Para encenderla de nuevo hay que pulsar su botón.</p>
   <div class="row"><button autofocus>Cancelar</button><button type="button" class="danger" id="offYes">Apagar</button></div>
 </form></dialog>
-<div id="toast" data-dyn role="status"></div>
+<div id="toast" data-dyn role="status" popover="manual"></div>
 
 <script src="/i18n.js"></script>
 <script>
@@ -217,7 +295,7 @@ const qrPin = new URLSearchParams(location.hash.slice(1)).get('pin');
 if (qrPin) { pin = qrPin; store.set('tvPin', pin); history.replaceState(null, '', location.pathname); }
 
 let toastTimer;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); try { t.hidePopover(); t.showPopover(); } catch (e) {} toastTimer = setTimeout(() => t.classList.remove('show'), 1800); }
 function askPin() { if ($('#pinBox').open) return; $('#pin').value = pin; $('#pinBox').showModal(); }
 
 async function api(path, body, quiet) {
@@ -257,8 +335,9 @@ all('[data-key],[data-seek],[data-open],[data-cmd]').forEach(b => {
 });
 $('#playpause').onclick = () => { buzz(); cmd('playpause').then(soon); };
 $('#click').onclick = () => { buzz(); cmd('mouse', { click:1 }); };
-$('#reload').onclick = () => { $('#pinBox').close(); cmd('reload', {}, false); };
-$('#settings').onclick = askPin;
+$('#reload').onclick = () => cmd('reload', {}, false);
+$('#pinCancel').onclick = () => $('#pinBox').close();
+$('#pinEdit').onclick = askPin;
 $('#power-btn').onclick = () => { buzz(); $('#offBox').showModal(); };
 $('#offYes').onclick = async () => { $('#offBox').close(); await cmd('poweroff', {}, false); };
 $('#pinForm').onsubmit = () => { pin = $('#pin').value.trim(); store.set('tvPin', pin); start(); };
@@ -297,6 +376,8 @@ $('#volume').oninput = async e => {
 };
 $('#muteBtn').onclick = () => { buzz(); cmd('volume', { action:'mute' }).then(() => { volTouched = 0; refresh(); }); };
 
+const pointerSpeed = () => +store.get('tvSpeed') || 1;
+
 // ---- Touchpad: junta el movimiento y lo envía sin acumular retraso
 (() => {
   const pad = $('#pad'), wheel = $('#wheel'), pts = new Map();
@@ -319,7 +400,7 @@ $('#muteBtn').onclick = () => { buzz(); cmd('volume', { action:'mute' }).then(()
     const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY, dist = Math.hypot(dx, dy);
     pts.set(e.pointerId, e); moved += dist;
     if (multi) scroll += dy / pts.size;  // dos dedos: desplazar
-    else { const gain = 1.6 + Math.min(dist / Math.max(e.timeStamp - last.timeStamp, 1), 2) * 1.8; acc.x += dx * gain; acc.y += dy * gain; }  // lento = preciso, rápido = lejos
+    else { const gain = pointerSpeed() * (1.6 + Math.min(dist / Math.max(e.timeStamp - last.timeStamp, 1), 2) * 1.8); acc.x += dx * gain; acc.y += dy * gain; }  // lento = preciso, rápido = lejos
     flush();
   };
   pad.onpointerup = e => { pts.delete(e.pointerId); if (!pts.size) { pad.classList.remove('down'); if (!multi && moved < 8 && Date.now() - began < 300) { buzz(); cmd('mouse', { click:1 }); } } };
@@ -341,7 +422,8 @@ async function refresh() {
     const app = apps.find(a => a.id === j.app), m = j.media;
     const name = j.app === 'home' ? t('Pantalla de inicio') : app ? t(app.name) : 'TV Casera';
     $('#title').textContent = j.app === 'home' ? name : (j.title || '').replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, '') || name;
-    $('#sub').textContent = (j.app === 'home' ? t('Elige qué ver') : name) + (m ? ' · ' + (m.duration ? t('{a} de {b}', { a:clock(m.time), b:clock(m.duration) }) : clock(m.time)) : '');
+    $('#sub').textContent = (j.app === 'home' ? t('Elige qué ver') : name) + (m ? ' · ' + (m.duration ? t('{a} de {b}', { a:clock(m.time), b:clock(m.duration) }) : clock(m.time)) : '') + (j.sleep ? ' · ' + sleepText(j.sleep) : '');
+    paintSleep(j.sleep);
     $('#bar').style.visibility = m?.duration ? 'visible' : 'hidden';
     $('#bar i').style.width = m?.duration ? 100 * m.time / m.duration + '%' : 0;
     icon($('#playpause'), m && !m.paused ? 'pause' : 'play');
@@ -351,6 +433,127 @@ async function refresh() {
     return true;
   } catch (e) { $('#title').textContent = t('Sin conexión con la TV'); $('#sub').textContent = t('Revisa que estés en el Wi-Fi de casa'); return true; }
 }
+
+// ---- Configuración
+const sleepText = s => s.video ? t('Se apaga al terminar el video') : t('Se apaga en {n} min', { n:Math.max(1, Math.ceil(s.seconds / 60)) });
+function paintSleep(s) {
+  $('#sleepText').textContent = s ? sleepText(s) : t('La tele te avisa un minuto antes. Se apaga toda la iMac.');
+  $('#sleepOff').disabled = !s; $('#sleepOff').style.opacity = s ? 1 : .45;
+  $('[data-sleep=video]').setAttribute('aria-pressed', !!s?.video);
+}
+all('[data-sleep]').forEach(b => b.onclick = () => { buzz(); const v = b.dataset.sleep; cmd('sleep', v === 'video' ? { video:true } : { minutes:+v }, false).then(refresh); });
+$('#sleepOff').onclick = () => { buzz(); cmd('sleep', {}, false).then(refresh); };
+
+async function get(path, type = 'json') {
+  const r = await fetch(path, { headers:{ 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang } });
+  if (r.status === 401) askPin();
+  if (!r.ok) throw new Error(r.status);
+  return r[type]();
+}
+function paintSettings(s) {
+  all('[data-set]').forEach(el => {
+    const v = s[el.dataset.set];
+    if (el.type === 'checkbox') { el.checked = v; return; }
+    if (![...el.options].some(o => +o.value === v || o.value === v)) el.add(new Option(el.dataset.set === 'saver_minutes' ? v + ' min' : v, v));
+    el.value = v;
+  });
+  all('[data-when]').forEach(el => el.hidden = !el.dataset.when.split(' ').includes(s.saver_source));
+}
+all('[data-set]').forEach(el => el.onchange = async () => {
+  const v = el.type === 'checkbox' ? el.checked : isNaN(el.value) ? el.value : +el.value;
+  await api('/api/settings', { [el.dataset.set]:v });
+  try { paintSettings(await get('/api/settings')); } catch (e) {}
+});
+$('#saverNow').onclick = () => { buzz(); cmd('screensaver', {}, false); };
+$('#speed').oninput = e => { store.set('tvSpeed', e.target.value); paintSpeed(); };
+function paintSpeed() { const el = $('#speed'); el.value = pointerSpeed(); el.style.setProperty('--v', 100 * (el.value - el.min) / (el.max - el.min) + '%'); }
+
+let sysTimer;
+async function paintSystem() {
+  clearTimeout(sysTimer);
+  if (!$('#setBox').open) return;
+  let s;
+  try { s = await get('/api/system'); } catch (e) { return; }
+  const num = (v, d = 0) => v.toLocaleString(i18n.lang, { maximumFractionDigits:d }), v = s.speed;
+  const rows = [
+    ['Disco', t('{a} GB libres de {b}', { a:num(s.disk_free / 1e9), b:num(s.disk_total / 1e9) })],
+    ['Memoria', s.memory_used && t('{a} de {b} GB en uso', { a:num(s.memory_used / 2 ** 30, 1), b:num(s.memory_total / 2 ** 30, 1) })],
+    ['Temperatura', s.temperature && s.temperature + ' °C'],
+    ['Conexión', { cable:t('Cable'), wifi:'Wi-Fi' }[s.network] || t('Sin conexión')],
+    ['Internet', v.running ? t('Midiendo…') : v.error ? t('No se pudo medir') : v.down ? `↓ ${num(v.down)} · ↑ ${num(v.up)} Mbps` : t('Sin medir')],
+  ];
+  $('#sys').replaceChildren(...rows.filter(r => r[1]).map(([k, text]) => {
+    const row = document.createElement('div'), name = document.createElement('span'), val = document.createElement('b');
+    row.className = 'opt'; row.style.minHeight = '40px'; name.textContent = t(k); val.textContent = text; row.append(name, val); return row;
+  }));
+  $('#speedNow').disabled = v.running;
+  sysTimer = setTimeout(paintSystem, v.running ? 1500 : 10000);
+}
+$('#speedNow').onclick = async () => { buzz(); await cmd('speedtest'); paintSystem(); };
+
+// Las miniaturas se piden solo cuando se van a ver
+const seen = new IntersectionObserver(list => list.forEach(async e => {
+  if (!e.isIntersecting) return;
+  seen.unobserve(e.target);
+  try { const img = new Image(); img.alt = ''; img.src = URL.createObjectURL(await get('/api/photos/' + e.target.dataset.id, 'blob')); img.onload = () => URL.revokeObjectURL(img.src); e.target.prepend(img); } catch (err) {}
+}));
+async function paintPhotos() {
+  let ids;
+  try { ids = await get('/api/photos'); } catch (e) { return; }
+  const old = new Map([...$('#photos').children].map(d => [d.dataset.id, d]));
+  $('#photos').replaceChildren(...ids.map(id => {
+    if (old.has(id)) return old.get(id);
+    const d = document.createElement('div'), b = document.createElement('button');
+    d.dataset.id = id; b.innerHTML = '<svg class="i"><use href="#x"/></svg>'; b.setAttribute('aria-label', t('Borrar foto'));
+    b.onclick = async () => {
+      if (!confirm(t('¿Borrar esta foto de la tele?'))) return;
+      try { await fetch('/api/photos/' + id, { method:'DELETE', headers:{ 'X-TV-Pin':pin } }); } catch (e) { toast(t('No hay conexión con la TV')); }
+      paintPhotos();
+    };
+    d.append(b); seen.observe(d); return d;
+  }));
+}
+// Se achica en el celular: sube rápido y se va sin los datos ocultos de la foto (ubicación, fecha)
+async function shrink(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  try {
+    img.src = url; await img.decode();
+    const k = Math.min(1, 1920 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error()), 'image/jpeg', .86));
+  } finally { URL.revokeObjectURL(url); }
+}
+$('#photoAdd').onclick = () => $('#photoFile').click();
+$('#photoFile').onchange = async e => {
+  const files = [...e.target.files], button = $('#photoAdd'), label = button.textContent;
+  e.target.value = '';
+  let done = 0, error = '';
+  button.disabled = true;
+  for (const [i, file] of files.entries()) {
+    button.textContent = t('Subiendo {a} de {b}', { a:i + 1, b:files.length });
+    let body;
+    try { body = await shrink(file); } catch (err) { error = t('Esa foto no se puede leer'); continue; }
+    try {
+      const r = await fetch('/api/photos', { method:'POST', headers:{ 'Content-Type':'image/jpeg', 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang }, body });
+      const j = await r.json();
+      if (r.status === 401) { askPin(); break; }
+      if (j.ok) done++; else { error = j.error; break; }
+    } catch (err) { error = t('No hay conexión con la TV'); break; }
+  }
+  button.disabled = false; button.textContent = label;
+  toast(error || t('Fotos agregadas: {n}', { n:done }));
+  await paintPhotos();
+};
+
+$('#settings').onclick = async () => {
+  buzz(); paintSpeed();
+  let s;
+  try { s = await get('/api/settings'); } catch (e) { if (!$('#pinBox').open) toast(t('No hay conexión con la TV')); return; }
+  paintSettings(s); $('#setBox').showModal(); paintSystem(); paintPhotos(); refresh();
+};
+$('#setClose').onclick = () => $('#setBox').close();
+$('#setBox').onclose = () => clearTimeout(sysTimer);
 
 async function start() {
   try {
