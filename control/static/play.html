@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0c11">
+<link rel="icon" href="/icon.svg">
+<title>TV Casera · Mando</title>
+<style>
+  :root { color-scheme:dark; --me:#4f8cff; }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overscroll-behavior:none; overflow:hidden; }
+  body { background:#0b0c11; color:#f3f4f7; font:16px/1.35 system-ui,-apple-system,Roboto,sans-serif; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #app { height:100dvh; display:flex; flex-direction:column; gap:12px; padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 16px); }
+  button { font:inherit; color:inherit; border:0; cursor:pointer; }
+  header { display:flex; align-items:center; gap:12px; }
+  #badge { width:44px; height:44px; border-radius:50%; background:var(--me); color:#0b0c11; display:grid; place-items:center; font-weight:800; font-size:20px; }
+  #who { flex:1; min-width:0; } #who b { display:block; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #info { font-size:14px; color:#c8ccd8; }
+  #exit { min-height:44px; padding:0 16px; border-radius:22px; background:#22252f; }
+  [hidden] { display:none !important; }
+
+  .center { flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; width:100%; max-width:380px; margin:auto; }
+  .center h1 { font-size:26px; } .center p { color:#c8ccd8; }
+  input { width:100%; height:54px; font:inherit; font-size:18px; color:inherit; background:#171920; border:1px solid #6b7182; border-radius:16px; padding:0 16px; user-select:text; -webkit-user-select:text; }
+  .pri { min-height:54px; border-radius:16px; background:#4f8cff; color:#06132e; font-weight:700; font-size:18px; }
+
+  /* Mando: una mano a cada lado. En vertical la cruceta va arriba y los botones abajo */
+  #pad { flex:1; min-height:0; display:flex; align-items:center; justify-content:space-around; gap:20px; touch-action:none; }
+  #dpad, #abxy { position:relative; width:min(46vw,72dvh,300px); aspect-ratio:1; touch-action:none; flex:none; }
+  @media (orientation:portrait) { #pad { flex-direction:column; } #dpad, #abxy { width:min(76vw,37dvh,320px); } }
+  #dpad { border-radius:50%; background:#171920; }
+  #dpad i { position:absolute; display:grid; place-items:center; width:34%; height:34%; border-radius:18px; background:#2a2e3a; font-style:normal; }
+  #dpad i::after { content:""; border:11px solid transparent; border-bottom:16px solid #f3f4f7; border-top:0; }
+  #dpad [data-b=up] { left:33%; top:3%; } #dpad [data-b=down] { left:33%; bottom:3%; } #dpad [data-b=down]::after { transform:rotate(180deg); }
+  #dpad [data-b=left] { left:3%; top:33%; } #dpad [data-b=left]::after { transform:rotate(-90deg); } #dpad [data-b=right] { right:3%; top:33%; } #dpad [data-b=right]::after { transform:rotate(90deg); }
+  #abxy button { position:absolute; width:36%; height:36%; border-radius:50%; background:#2a2e3a; font-weight:800; font-size:24px; touch-action:none; }
+  #abxy [data-b=y] { left:32%; top:0; } #abxy [data-b=a] { left:32%; bottom:0; background:#f3f4f7; color:#0b0c11; } #abxy [data-b=x] { left:0; top:32%; } #abxy [data-b=b] { right:0; top:32%; }
+  #pad .on { background:var(--me) !important; color:#0b0c11; }
+
+  #answers { flex:1; min-height:0; display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (orientation:landscape) { #answers { grid-template-columns:1fr 1fr; } }
+  #answers button { border-radius:20px; padding:10px 16px; font-size:20px; font-weight:700; line-height:1.2; color:#fff; background:var(--c); display:flex; align-items:center; gap:14px; text-align:left; overflow-wrap:anywhere; }
+  #answers span { flex:none; width:40px; height:40px; border-radius:50%; background:#0004; display:grid; place-items:center; }
+  #answers.done button { opacity:.25; } #answers.done .mine { opacity:1; box-shadow:0 0 0 4px #fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top" hidden>
+    <div id="badge" data-dyn></div><div id="who"><b id="me" data-dyn></b><div id="info" data-dyn role="status"></div></div>
+    <button id="exit">Salir</button>
+  </header>
+
+  <form class="center" id="join">
+    <h1>Entrar al juego</h1>
+    <p id="msg" data-dyn role="status"></p>
+    <input id="name" maxlength="12" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="off" enterkeyhint="go">
+    <input id="code" maxlength="5" placeholder="Código de la tele" aria-label="Código de la tele" autocomplete="off" autocapitalize="characters">
+    <button class="pri">Jugar</button>
+  </form>
+
+  <div id="pad" hidden>
+    <div id="dpad" role="group" aria-label="Flechas"><i data-b="up"></i><i data-b="left"></i><i data-b="right"></i><i data-b="down"></i></div>
+    <div id="abxy" data-dyn><button data-b="y">Y</button><button data-b="x">X</button><button data-b="b">B</button><button data-b="a">A</button></div>
+  </div>
+  <div id="answers" data-dyn hidden></div>
+  <div class="center" id="off" hidden><h1>Los juegos están cerrados</h1><p>Abre Juegos en la tele. Este mando se conecta solo.</p></div>
+</div>
+
+<script src="/i18n.js"></script>
+<script>
+const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s);
+const store = { get:k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set:(k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const buzz = ms => { try { navigator.vibrate?.(ms); } catch (e) {} };
+let room = new URLSearchParams(location.hash.slice(1)).get('room') || store.get('tvRoom');
+let me = null, stream = null, view = '';
+
+const post = (path, body) => fetch('/api/game/' + path, { method:'POST', headers:{ 'Content-Type':'application/json', 'X-TV-Lang':i18n.lang }, body:JSON.stringify(body) }).then(r => r.json());
+
+function show(name) {
+  if (name !== 'pad') releaseAll();
+  view = name;
+  for (const id of ['join', 'pad', 'answers', 'off']) $('#' + id).hidden = id !== name;
+  $('#top').hidden = name === 'join';
+}
+function ask(text) { stream?.close(); stream = null; me = null; $('#msg').textContent = text || ''; $('#code').value = room; $('#code').hidden = !!room && !text; show('join'); }
+
+async function enter() {
+  let j;
+  try { j = await post('join', { code:room, name:store.get('tvName'), id:store.get('tvPlayer') }); }
+  catch (e) { if (me) setTimeout(enter, 1500); else ask(t('No hay conexión con la TV')); return; }
+  if (!j.ok) return ask(j.error);
+  me = j; store.set('tvPlayer', j.id); store.set('tvRoom', room);
+  document.documentElement.style.setProperty('--me', j.color);
+  $('#badge').textContent = j.n; $('#me').textContent = store.get('tvName') || t('Jugador {n}', { n:j.n });
+  if (view === 'join' || !view) show('pad');
+  stream?.close();
+  const s = stream = new EventSource('/api/game/stream?id=' + j.id);
+  s.onmessage = e => message(JSON.parse(e.data));
+  s.onerror = () => { if (stream !== s) return; $('#info').textContent = t('Reconectando…'); if (s.readyState === 2) { stream = null; setTimeout(enter, 1200); } };
+}
+
+function message(m) {
+  if (m.buzz) buzz(m.buzz);
+  if (m.text !== undefined) $('#info').textContent = m.text;
+  if (!m.view) return;
+  if (m.view === 'answers') {
+    $('#answers').className = '';
+    $('#answers').replaceChildren(...m.options.map((o, i) => {
+      const b = document.createElement('button'), letter = document.createElement('span');
+      letter.textContent = 'ABCD'[i]; b.style.setProperty('--c', m.colors[i]); b.append(letter, o);
+      b.onclick = () => { if ($('#answers').classList.contains('done')) return; pick(i); press(['up', 'right', 'down', 'left'][i], 1); buzz(15); };
+      return b;
+    }));
+    if (m.picked != null) pick(m.picked);
+  }
+  if (m.view !== view) show(m.view);
+}
+const pick = i => { $('#answers').classList.add('done'); $('#answers').children[i].classList.add('mine'); };
+
+// ---- Botones: se envían en orden y juntos, sin esperar más de una respuesta a la vez
+let out = [], sending = false;
+async function press(b, down) {
+  out.push([b, down]);
+  if (sending || !me) return;
+  sending = true;
+  while (out.length && me) {
+    const events = out; out = [];
+    try { const j = await post('press', { id:me.id, events }); if (!j.ok) { stream?.close(); await enter(); } } catch (e) { $('#info').textContent = t('Reconectando…'); break; }
+  }
+  sending = false;
+}
+let dir = null;
+function setDir(b) {
+  if (b === dir) return;
+  if (dir) press(dir, 0);
+  dir = b;
+  if (b) { press(b, 1); buzz(8); }
+  all('#dpad i').forEach(i => i.classList.toggle('on', i.dataset.b === b));
+}
+const dpad = $('#dpad'); let finger = null;
+const aim = e => {  // el pulgar puede deslizarse de una flecha a otra sin levantarse
+  const r = dpad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+  if (Math.hypot(x, y) < r.width * .1) return;
+  setDir(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'));
+};
+dpad.onpointerdown = e => { finger = e.pointerId; dpad.setPointerCapture(finger); aim(e); };
+dpad.onpointermove = e => { if (e.pointerId === finger) aim(e); };
+dpad.onpointerup = dpad.onpointercancel = e => { if (e.pointerId === finger) { finger = null; setDir(null); } };
+all('#abxy button').forEach(b => {
+  const set = on => { if (b.classList.contains('on') === on) return; b.classList.toggle('on', on); press(b.dataset.b, +on); if (on) buzz(8); };
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); set(true); };
+  b.onpointerup = b.onpointercancel = () => set(false);
+  b.release = () => set(false);
+});
+function releaseAll() { finger = null; setDir(null); all('#abxy button').forEach(b => b.release()); }
+addEventListener('blur', releaseAll);
+addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); else if (me && !stream) enter(); });
+document.addEventListener('touchmove', e => { if (view === 'pad') e.preventDefault(); }, { passive:false });
+
+$('#exit').onclick = () => { const id = me?.id; if (id) post('leave', { id }).catch(() => {}); store.set('tvPlayer', ''); ask(); };
+$('#join').onsubmit = e => { e.preventDefault(); document.activeElement.blur(); store.set('tvName', $('#name').value.trim()); if (!$('#code').hidden) room = $('#code').value.trim().toUpperCase(); enter(); };
+
+(async () => {
+  try { const { languages } = await (await fetch('/api/info')).json(); await setLang(pickLang([store.get('tvLang'), ...navigator.languages], Object.keys(languages))); } catch (e) {}
+  $('#name').value = store.get('tvName');
+  if (store.get('tvPlayer') && store.get('tvRoom') === room) enter(); else ask();
+})();
+</script>
+</body>
+</html>

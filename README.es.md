@@ -105,6 +105,18 @@ basta con abrirlo allí. No se consulta ningún servicio de ubicación.
 cambiar en **Configuración**. Para agregar otro, copia `control/locales/en.json` como `xx.json` (`fr.json`,
 por ejemplo), cambia `_name` y traduce los textos de la derecha. Lo que falte se verá en español.
 
+### Juegos
+
+![Menú de juegos, snake y el celular como mando](docs/games-es.jpg)
+
+Abre **Juegos** en la tele y que cada jugador escanee el QR: cada celular se vuelve un mando, hasta 8.
+
+- **Trivia:** 10 preguntas que se responden en el celular. Agrega las tuyas en `control/static/trivia.json` (la primera respuesta es la correcta).
+- **Snake:** dos minutos. Comer da 1 punto; chocar quita 2 y le da 3 a la serpiente contra la que chocaste.
+- **Pong:** por equipos, o solo contra la tele.
+
+El código del juego solo sirve para jugar: los invitados no pueden usar el control, ver el PIN ni apagar la tele.
+
 ### Agregar o quitar apps
 
 Edita `control/apps.json`: el orden de la lista es el de la tele y el del control. Cada app lleva
@@ -175,6 +187,7 @@ ssh -t admin@IP_DE_LA_IMAC 'sudo bash ~/tv-casera/actualizar.sh'
 | Netflix en baja calidad | Es normal: en Linux, Netflix llega a 720p–1080p |
 | Google no deja iniciar sesión | Reintenta; si persiste, inicia sesión en youtube.com desde el mosaico YouTube (no desde Enviar a la TV) |
 | El puntero o el protector no te gustan | Cámbialos en **Configuración**, en el control |
+| El celular vuelve a pedir el PIN o la sesión de Jellyfin | Cambió la dirección de la iMac (cable ↔ Wi‑Fi). Usa `http://tvcasera.local:8080` y `http://tvcasera.local:8096`, que no cambian |
 | Cambiar el PIN | Edita `TV_PIN=` en `/home/tv/.config/tv-casera.env` y reinicia |
 | Ver errores del control | `sudo tail -f /home/tv/.cache/tv-control.log` |
 | Reiniciar solo la tele | `sudo systemctl stop getty@tty1; sleep 5; sudo systemctl start getty@tty1` |
@@ -194,6 +207,10 @@ control/settings.py        ajustes que se cambian desde el celular
 control/photos.py          tus fotos y las libres de Wikimedia Commons
 control/system.py          disco, memoria, temperatura, red y velocidad de internet
 control/notice.js          avisos en la tele (apagado automático)
+control/game.py            une los celulares con los juegos
+control/static/games.html  menú de juegos, trivia, snake y pong (en la tele)
+control/static/play.html   mando de juego (en el celular)
+session/cursor.py          dibuja el puntero de la tele
 docs/                      capturas de esta página
 control/static/index.html  control para el celular
 control/static/i18n.js     cambia el idioma de las dos pantallas

@@ -10,6 +10,7 @@ xset -dpms
 
 # Puntero grande, para verlo desde el sofá. El tamaño se elige en el control (ver kiosk.sh)
 export XCURSOR_THEME=Adwaita
+[ -f /usr/share/icons/TVCasera/index.theme ] && XCURSOR_THEME=TVCasera
 XCURSOR_SIZE="${TV_CURSOR_SIZE:-96}" xsetroot -cursor_name left_ptr
 
 # Oculta el puntero cuando no se mueve

@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import websocket  # paquete python3-websocket
 
 import dial
+import game
 import photos
 import settings
 import system
@@ -50,7 +51,9 @@ APP_COMMANDS = {a["id"]: a["cmd"] for a in APPS if "cmd" in a}
 TV_UA = ("Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36 "
          "(KHTML, like Gecko) 76.0.3809.146/6.0 TV Safari/537.36")
 URL_RE = re.compile(r"https?://[^\s<>\"']+")
-STATIC_FILES = {"i18n.js": "text/javascript", "index.html": "text/html", "tv.html": "text/html", "icon.svg": "image/svg+xml"}
+STATIC_FILES = {"i18n.js": "text/javascript", "qr.js": "text/javascript", "trivia.json": "application/json",
+                "games.html": "text/html", "play.html": "text/html",
+                "index.html": "text/html", "tv.html": "text/html", "icon.svg": "image/svg+xml"}
 
 
 # ---------------------------------------------------------------- Chrome (CDP)
@@ -356,7 +359,9 @@ def status():
     if p:
         out.update(title=p[0].get("title", ""), url=p[0].get("url", ""))
         out["app"] = app_for(out["url"])
-        if out["app"] != "home":
+        if out["app"] == "games":
+            out["room"] = game.room.code
+        elif out["app"] != "home":
             try:
                 out["media"] = run_js(MEDIA_JS)
             except Exception:
@@ -454,6 +459,12 @@ class ScreenSaver:
             if was:
                 self._call(show=False)
             return was
+
+    def poke(self):
+        """Actividad de un juego. No espera a Chrome, para que los botones no se retrasen."""
+        if self.shown:
+            self.wake()
+        self.active = self.touched = time.monotonic()
 
     def preview(self):
         with self.lock:
@@ -711,6 +722,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "TVCasera/1.0"
     protocol_version = "HTTP/1.1"  # reutiliza la conexión: el touchpad responde mejor
     timeout = 60
+    disable_nagle_algorithm = True  # manda cada respuesta al instante
 
     def log_message(self, fmt, *args):
         pass
@@ -809,17 +821,63 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, "", "text/plain", cors)
         return self._send(404, "", "text/plain", cors)
 
+    def _events(self, serve):
+        """Deja la conexión abierta para ir mandando eventos (SSE)."""
+        self.close_connection = True
+
+        def write(chunk):
+            if not self._started:
+                self._started = True
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+            self.wfile.write(chunk)
+        self._started = False
+        serve(write)
+
+    def _game(self, action, data, query):
+        """Juegos. Los mandos usan el código de la sala; la tele, el mismo permiso que el control."""
+        room = game.room
+        try:
+            if action == "stream" and self.command == "GET":
+                player = query.get("id", [""])[0]
+                return self._events(lambda write: room.stream_player(player, write))
+            if action in ("tv", "send"):
+                if not self._authed(query):
+                    return self._json(401, {"ok": False, "error": "PIN incorrecto"})
+                if action == "tv" and self.command == "GET":
+                    return self._events(room.stream_tv)
+                if self.command == "POST":
+                    room.send([m for m in data.get("messages", []) if isinstance(m, dict)])
+                    return self._json(200, {"ok": True})
+            elif self.command == "POST" and action == "join":
+                return self._json(200, {"ok": True, **room.join(data.get("code"), data.get("name"), data.get("id"))})
+            elif self.command == "POST" and action == "press":
+                room.press(data.get("id"), data.get("events") or [])
+                saver.poke()
+                return self._json(200, {"ok": True})
+            elif self.command == "POST" and action == "leave":
+                room.leave(data.get("id"))
+                return self._json(200, {"ok": True})
+            return self._json(404, {"ok": False, "error": "No existe"})
+        except (ValueError, TypeError) as e:
+            return self._json(400, {"ok": False, "error": str(e)})
+
     def _api(self, path, data, query):
         if path == "/api/info":
             info = {"ok": True, "ip": lan_ip(), "port": PORT, "languages": LANGUAGES,
                     "pin_required": bool(PIN) and not self._is_local()}
             if self._is_local():  # solo la pantalla de la propia iMac ve el PIN
                 info["pin"] = PIN
+                info["room"] = game.room.code
                 info.update(load_region())
             return self._json(200, info)
         if path == "/api/apps":
             keys = ("id", "name", "mark", "colors", "about", "url", "cmd")
             return self._json(200, [{k: a[k] for k in keys if k in a} for a in APPS])
+        if path.startswith("/api/game/"):
+            return self._game(path.rsplit("/", 1)[1], data, query)
         if not self._authed(query):
             return self._json(401, {"ok": False, "error": "PIN incorrecto"})
         try:
@@ -872,7 +930,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path.startswith("/api/"):
             data = {k: v[0] for k, v in query.items()}
             return self._api(u.path, data, query)
-        name = {"/": "index.html", "/tv": "tv.html"}.get(u.path, u.path.lstrip("/"))
+        name = {"/": "index.html", "/tv": "tv.html", "/games": "games.html", "/play": "play.html"}.get(u.path, u.path.lstrip("/"))
         if (m := re.fullmatch(r"locales/([a-z]{2})\.json", name)) and m.group(1) in LOCALES:
             return self._json(200, LOCALES[m.group(1)])
         if name in STATIC_FILES:

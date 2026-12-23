@@ -111,6 +111,18 @@ services, after asking you to confirm. To turn it back on, press the iMac's powe
 **Settings**. To add another one, copy `control/locales/en.json` to `xx.json` (for example `fr.json`),
 change `_name` and translate the text on the right. Anything missing shows in Spanish.
 
+### Games
+
+![Games menu, snake and the phone as a controller](docs/games-en.jpg)
+
+Open **Games** on the TV and have each player scan the QR code: every phone becomes a controller, up to 8.
+
+- **Trivia:** 10 questions, answered on your phone. Add your own in `control/static/trivia.json` (the first answer is the right one).
+- **Snake:** two minutes. Eating gives 1 point; crashing costs 2, and gives 3 to whoever you crash into.
+- **Pong:** in teams, or alone against the TV.
+
+The game code only lets people play: guests can't use the remote, see the PIN or turn off the TV.
+
 ### Add or remove apps
 
 Edit `control/apps.json`: the order of the list is the order on the TV and on the remote. Each app has
@@ -180,6 +192,7 @@ Settings live in `/home/tv/.config/tv-casera.env`. Restart after changing them.
 | Netflix in low quality | That's normal: on Linux, Netflix reaches 720p–1080p |
 | Google won't let you sign in | Try again; if it persists, sign in at youtube.com from the YouTube tile |
 | Pointer or screen saver not to your liking | Change them in **Settings** on the remote |
+| Phone asks for the PIN or the Jellyfin sign-in again | The iMac's address changed (cable ↔ Wi‑Fi). Use `http://tvcasera.local:8080` and `http://tvcasera.local:8096`, which stay the same |
 | Change the PIN | Edit `TV_PIN=` |
 | See the remote's errors | `sudo tail -f /home/tv/.cache/tv-control.log` |
 | Restart only the TV | `sudo systemctl stop getty@tty1; sleep 5; sudo systemctl start getty@tty1` |
@@ -199,6 +212,10 @@ control/settings.py          settings changed from the phone
 control/photos.py            your photos and the free ones from Wikimedia Commons
 control/system.py            disk, memory, temperature, network and internet speed
 control/notice.js            on-screen notices (sleep timer)
+control/game.py              connects the phones to the games
+control/static/games.html    games menu, trivia, snake and pong (on the TV)
+control/static/play.html     game controller (on the phone)
+session/cursor.py            draws the TV's mouse pointer
 docs/                        screenshots for this page
 control/static/index.html    phone remote
 control/static/tv.html       TV home screen

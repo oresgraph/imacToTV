@@ -18,6 +18,7 @@ install -o tv -g tv -m 644 "$DEST/session/autostart" "$TVHOME/.config/openbox/au
 
 # Permiso para apagar desde el celular (solo eso)
 visudo -cqf "$DEST/session/apagar.sudoers"
+python3 "$DEST/session/cursor.py" /usr/share/icons/TVCasera  # puntero de la tele
 install -m 440 "$DEST/session/apagar.sudoers" /etc/sudoers.d/tv-casera
 
 # No esperar 2 minutos al arrancar si falta el cable de red

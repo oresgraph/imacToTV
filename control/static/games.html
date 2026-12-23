@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>TV Casera · Juegos</title>
+<style>
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; overflow:hidden; }
+  body { background:#07080d; color:#f4f5f8; font-family:"Noto Sans Display","Noto Sans",system-ui,sans-serif; cursor:default; }
+  [hidden] { display:none !important; }
+  #menu { height:100%; padding:6vh 7vh; display:grid; grid-template:auto 1fr auto / 1fr auto; gap:3vh 7vh; background:radial-gradient(90vw 100vh at 72% 0%,#13a37f,#0b3b46 45%,#07080d 82%); }
+  #menu h1 { font-size:8vh; line-height:1; letter-spacing:-.02em; }
+  #hint { font-size:2.8vh; color:#dcdee7; margin-top:1.8vh; }
+  .phone { grid-row:1/3; grid-column:2; width:38vh; background:rgba(10,12,18,.72); border-radius:3vh; padding:2.6vh; text-align:center; align-self:start; }
+  #qr { background:#fff; border-radius:1.8vh; width:26vh; height:26vh; margin:0 auto 2vh; } #qr svg { display:block; width:100%; height:100%; }
+  .phone h2 { font-size:2.6vh; } .phone p { font-size:2.1vh; color:#c9ccd8; margin-top:.8vh; } #code { color:#fff; font-size:3vh; font-weight:700; letter-spacing:.14em; }
+  #players { display:flex; flex-wrap:wrap; gap:1.6vh; align-content:end; }
+  .player { display:flex; align-items:center; gap:1.2vh; background:rgba(10,12,18,.72); border-radius:4vh; padding:1vh 2.4vh 1vh 1vh; font-size:2.6vh; font-weight:600; }
+  .player i, .rank i { font-style:normal; width:5vh; height:5vh; border-radius:50%; display:grid; place-items:center; color:#0b0c11; background:var(--c); font-weight:800; font-size:2.8vh; }
+  .player.away { opacity:.4; }
+  #tiles { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:2.6vh; }
+  #tiles button { height:27vh; border:0; border-radius:2.6vh; text-align:left; color:#fff; padding:2.6vh 3vh; font:inherit; background:linear-gradient(135deg,var(--a),var(--b)); display:flex; flex-direction:column; justify-content:flex-end; opacity:.75; cursor:pointer; transition:transform .18s,opacity .18s; outline:none; }
+  #tiles b { font-size:4.4vh; } #tiles span { font-size:2.2vh; line-height:1.35; min-height:6vh; margin-top:.6vh; }
+  #tiles .on { transform:scale(1.05); opacity:1; box-shadow:0 0 0 .5vh #07080d,0 0 0 1vh #fff; }
+
+  #game { position:fixed; inset:0; background:#07080d; cursor:none; }
+  canvas { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(100vw,177.78vh); height:min(56.25vw,100vh); }
+  #trivia { position:absolute; inset:0; padding:6vh 8vh; display:flex; flex-direction:column; gap:3vh; }
+  #trivia header { display:flex; justify-content:space-between; font-size:3vh; color:#c9ccd8; }
+  #left { font-size:6vh; font-weight:800; color:#fff; line-height:1; font-variant-numeric:tabular-nums; }
+  #q { flex:1; display:grid; place-items:center; text-align:center; font-size:6.6vh; font-weight:700; line-height:1.2; padding:0 6vh; }
+  #opts { display:grid; grid-template-columns:1fr 1fr; gap:2.4vh; }
+  #opts div { background:var(--c); border-radius:2.6vh; min-height:14vh; padding:2vh 3vh; display:flex; align-items:center; gap:2.4vh; font-size:4.2vh; font-weight:700; }
+  #opts span { flex:none; width:7vh; height:7vh; border-radius:50%; background:#0004; display:grid; place-items:center; } #opts .no { opacity:.18; }
+  #scores { display:flex; flex-wrap:wrap; gap:1.4vh; min-height:7vh; } #scores .wait { opacity:.45; }
+
+  #over { position:fixed; inset:0; background:rgba(5,6,10,.9); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vh; text-align:center; }
+  #over h1 { font-size:9vh; line-height:1.1; } #over p { font-size:3vh; color:#dcdee7; }
+  .rank { display:flex; align-items:center; gap:2vh; width:70vh; font-size:3.6vh; font-weight:600; padding:1vh 2.4vh 1vh 1vh; border-radius:4vh; background:#171920; } .rank em { font-style:normal; margin-left:auto; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<div id="menu">
+  <div><h1>Juegos</h1><p id="hint" data-dyn></p></div>
+  <aside class="phone"><div id="qr" data-dyn></div><h2>Escanea para jugar</h2><p id="addr" data-dyn></p><p id="code" data-dyn></p></aside>
+  <div id="players" data-dyn></div>
+  <div id="tiles" data-dyn></div>
+</div>
+<div id="game" hidden>
+  <canvas id="c" width="1280" height="720"></canvas>
+  <div id="trivia" data-dyn hidden><header><span id="round"></span><span id="left"></span></header><div id="q"></div><div id="opts"></div><div id="scores"></div></div>
+</div>
+<div id="over" data-dyn hidden></div>
+
+<script src="/i18n.js"></script>
+<script src="/qr.js"></script>
+<script>
+const $ = id => document.getElementById(id), g = $('c').getContext('2d');
+const FONT = '"Noto Sans Display","Noto Sans",system-ui,sans-serif';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+let players = [], held = {}, game = null, paused = false, ended = null, pickIndex = 0;
+const active = () => players.filter(p => p.on), nameOf = p => p.name || t('Jugador {n}', { n:p.n });
+const badge = p => { const i = el('i', '', p.n); i.style.setProperty('--c', p.color); return i; };
+
+// ---- Mensajes a los mandos: en orden y agrupados
+let outbox = [], posting = false;
+async function tell(...messages) {
+  outbox.push(...messages);
+  if (posting) return;
+  posting = true;
+  await null;
+  while (outbox.length) {
+    const batch = outbox.splice(0, 100);
+    try { await fetch('/api/game/send', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ messages:batch }) }); } catch (e) {}
+  }
+  posting = false;
+}
+const PAD = { view:'pad' };
+
+// ---- Sonidos cortos, hechos al momento
+let audio;
+function beep(freq, ms = 90, type = 'square', vol = .05) {
+  try {
+    audio ??= new AudioContext();
+    const o = audio.createOscillator(), v = audio.createGain(), at = audio.currentTime;
+    o.type = type; o.frequency.value = freq; v.gain.setValueAtTime(vol, at); v.gain.exponentialRampToValueAtTime(.0001, at + ms / 1000);
+    o.connect(v).connect(audio.destination); o.start(at); o.stop(at + ms / 1000);
+  } catch (e) {}
+}
+const tune = notes => notes.forEach((n, i) => setTimeout(() => beep(n, 180, 'triangle', .12), i * 130));
+
+// ================================================================= Snake
+const Snake = () => {
+  const W = 64, H = 32, S = 20, TOP = 80, TIME = 120, STEP = .11, D = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+  const snakes = new Map(); let food = [], left = TIME, acc = 0, start = 3;
+  const board = document.createElement('canvas'); board.width = 1280; board.height = 720;  // el fondo se dibuja una sola vez
+  { const b = board.getContext('2d'); b.fillStyle = '#0d1018'; b.fillRect(0, 0, 1280, 720); b.fillStyle = '#121622'; for (let y = 0; y < H; y++) for (let x = y % 2; x < W; x += 2) b.fillRect(x * S, TOP + y * S, S, S); }
+  const taken = () => { const s = new Set(food.map(f => f + '')); snakes.forEach(k => k.body.forEach(c => s.add(c + ''))); return s; };
+  const free = () => { const used = taken(); for (;;) { const c = [Math.random() * W | 0, Math.random() * H | 0]; if (!used.has(c + '')) return c; } };
+  function spawn(k) {  // en una zona despejada y mirando hacia el centro
+    const used = taken();
+    for (let i = 0; i < 200; i++) {
+      const x = 6 + Math.random() * (W - 12) | 0, y = 3 + Math.random() * (H - 6) | 0, dx = x < W / 2 ? 1 : -1;
+      const near = [...Array(12)].some((_, j) => used.has([x + dx * (j - 4), y] + ''));
+      if (near && i < 199) continue;
+      Object.assign(k, { body:[0, 1, 2, 3].map(j => [x - dx * j, y]), dir:[dx, 0], turns:[], grow:0, dead:0 }); return;
+    }
+  }
+  const text = k => tell({ to:k.n, text:t('Puntos: {n}', { n:k.score }) });
+  function sync() {
+    for (const p of active()) if (!snakes.has(p.n)) { const k = { n:p.n, score:0, body:[] }; snakes.set(p.n, k); spawn(k); }
+    for (const n of [...snakes.keys()]) if (!players.some(p => p.n === n)) snakes.delete(n);
+    while (food.length < snakes.size + 2) food.push(free());
+  }
+  function step() {
+    const live = [...snakes.values()].filter(k => !k.dead);
+    for (const k of live) {
+      const turn = k.turns.shift(); if (turn) k.dir = turn;
+      k.head = [k.body[0][0] + k.dir[0], k.body[0][1] + k.dir[1]];
+      const i = food.findIndex(f => f[0] === k.head[0] && f[1] === k.head[1]);
+      if (i >= 0) { food.splice(i, 1); k.score++; k.grow += 2; beep(660, 70); text(k); tell({ to:k.n, buzz:25 }); }
+      if (k.grow) k.grow--; else k.body.pop();
+    }
+    for (const k of live) {
+      const [x, y] = k.head, hit = o => o.body.some(c => c[0] === x && c[1] === y);
+      k.crash = x < 0 || y < 0 || x >= W || y >= H || live.some(o => hit(o) || (o !== k && o.head[0] === x && o.head[1] === y));
+      if (k.crash) for (const o of live) if (o !== k && hit(o)) { o.score += 3; text(o); }
+    }
+    for (const k of live) {
+      if (k.crash) { k.score = Math.max(0, k.score - 2); k.dead = 1.8; k.body = []; beep(140, 260, 'sawtooth'); text(k); tell({ to:k.n, buzz:200 }); }
+      else k.body.unshift(k.head);
+    }
+    while (food.length < snakes.size + 2) food.push(free());
+  }
+  return {
+    begin() { tell(PAD); this.sync(); }, sync() { sync(); snakes.forEach(text); },
+    input(n, b) {
+      const k = snakes.get(n), d = D[b]; if (!k || !d || k.dead) return;
+      const last = k.turns.at(-1) || k.dir;
+      const same = d[0] === last[0] && d[1] === last[1], back = d[0] === -last[0] && d[1] === -last[1];
+      if (k.turns.length < 3 && !same && !back) k.turns.push(d);
+    },
+    tick(dt) {
+      if (start > 0) { const n = Math.ceil(start); start -= dt; if (Math.ceil(start) !== n) beep(start > 0 ? 440 : 880, 120); return; }
+      left -= dt; acc += dt;
+      for (const k of snakes.values()) if (k.dead && (k.dead -= dt) <= 0) spawn(k);
+      while (acc >= STEP) { acc -= STEP; step(); }
+      if (left <= 0) finish([...snakes.values()]);
+    },
+    draw() {
+      g.drawImage(board, 0, 0);
+      g.fillStyle = '#fff'; for (const [x, y] of food) { g.beginPath(); g.arc(x * S + 10, TOP + y * S + 10, 9, 0, 7); g.fill(); }
+      for (const k of snakes.values()) {
+        const p = players.find(q => q.n === k.n); if (!p || !k.body.length) continue;
+        g.fillStyle = p.color; k.body.forEach(([x, y], i) => { g.fillRect(x * S + 1, TOP + y * S + 1, 18, 18); });
+        const [x, y] = k.body[0]; g.fillStyle = '#fff'; g.fillRect(x * S + 3, TOP + y * S + 3, 14, 14);
+        g.fillStyle = '#0b0c11'; g.font = '800 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k.n, x * S + 10, TOP + y * S + 11);
+      }
+      bar([...snakes.values()], Math.max(0, Math.ceil(left)) + ' s'); if (start > 0) big(Math.ceil(start));
+    },
+  };
+};
+
+// ================================================================= Pong
+const Pong = () => {
+  const GOAL = 7, sides = [[], []], score = [0, 0], ball = {}; let wait = 2, cpu = false;
+  const all = () => sides.flat();
+  function sync() {
+    for (const s of sides) for (let i = s.length; i--;) if (s[i].n && !players.some(p => p.n === s[i].n)) s.splice(i, 1);
+    for (const p of active()) if (!all().some(k => k.n === p.n)) {
+      if (cpu) { sides.forEach(s => s.splice(0, s.length, ...s.filter(k => k.n))); cpu = false; }
+      sides[sides[0].length <= sides[1].length ? 0 : 1].push({ n:p.n, y:360 });
+    }
+    // Nadie enfrente: juega la tele
+    sides.forEach((s, i) => { if (!s.length && sides[1 - i].length) { s.push({ n:0, y:360 }); cpu = true; } });
+    sides.forEach((s, i) => s.forEach((k, j) => { k.x = i ? 1230 - j * 75 : 50 + j * 75; k.h = [150, 120, 95, 85][s.length - 1]; }));
+  }
+  const say = () => all().forEach(k => k.n && tell({ to:k.n, text:t(sides[0].includes(k) ? 'Juegas a la izquierda · {a} a {b}' : 'Juegas a la derecha · {a} a {b}', { a:score[0], b:score[1] }) }));
+  function serve(to) { const a = (Math.random() - .5) * .9; Object.assign(ball, { x:640, y:390, v:540, dx:to ? Math.cos(a) : -Math.cos(a), dy:Math.sin(a) }); wait = 1.2; }
+  return {
+    begin() { sync(); serve(Math.random() < .5); wait = 2.5; tell(PAD); say(); }, sync() { sync(); say(); }, input() {},
+    tick(dt) {
+      for (const k of all()) {
+        let dir = 0;
+        if (k.n) dir = (held[k.n]?.has('down') ? 1 : 0) - (held[k.n]?.has('up') ? 1 : 0);
+        else if (Math.abs(ball.y - k.y) > 20) dir = Math.sign(ball.y - k.y) * .55;
+        k.y = Math.max(80 + k.h / 2, Math.min(720 - k.h / 2, k.y + dir * 640 * dt));
+      }
+      if ((wait -= dt) > 0) return;
+      const px = ball.x; ball.x += ball.dx * ball.v * dt; ball.y += ball.dy * ball.v * dt;
+      if (ball.y < 92 || ball.y > 708) { ball.dy = Math.abs(ball.dy) * (ball.y < 92 ? 1 : -1); ball.y = Math.max(92, Math.min(708, ball.y)); beep(300, 40); }
+      const side = ball.dx < 0 ? 0 : 1;  // solo frenan la pelota los que defienden
+      for (const k of sides[side]) {
+        const face = k.x + (side ? -20 : 20);
+        if ((px - face) * (ball.x - face) > 0 || Math.abs(ball.y - k.y) > k.h / 2 + 12) continue;
+        const a = (ball.y - k.y) / (k.h / 2 + 12) * .95;
+        ball.x = face; ball.dx = side ? -Math.cos(a) : Math.cos(a); ball.dy = Math.sin(a); ball.v = Math.min(1150, ball.v * 1.06);
+        beep(520, 50); if (k.n) tell({ to:k.n, buzz:20 }); break;
+      }
+      if (ball.x < -20 || ball.x > 1300) {
+        const won = ball.x < 0 ? 1 : 0; score[won]++; beep(180, 300, 'sawtooth'); say();
+        if (score[won] >= GOAL) return finish(all().map(k => ({ n:k.n, score:score[sides[0].includes(k) ? 0 : 1] })), won ? 'Gana la derecha' : 'Gana la izquierda');
+        serve(won);
+      }
+    },
+    draw() {
+      g.fillStyle = '#0d1018'; g.fillRect(0, 0, 1280, 720); g.fillStyle = '#171920'; g.fillRect(0, 0, 1280, 80);
+      g.fillStyle = '#2a2f3d'; for (let y = 96; y < 720; y += 40) g.fillRect(637, y, 6, 22);
+      g.fillStyle = '#fff'; g.font = '800 54px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(score[0] + '  –  ' + score[1], 640, 43);
+      sides.forEach((s, i) => {
+        g.textAlign = i ? 'right' : 'left'; g.font = '600 26px ' + FONT; g.fillStyle = '#dcdee7';
+        const names = s.map(k => k.n ? nameOf(players.find(p => p.n === k.n) || k) : 'TV').join(' + ');
+        g.fillText(names, i ? 1250 : 30, 43, 480);
+        for (const k of s) {
+          g.fillStyle = players.find(p => p.n === k.n)?.color || '#8a90a3'; g.fillRect(k.x - 10, k.y - k.h / 2, 20, k.h);
+          g.fillStyle = '#0b0c11'; g.textAlign = 'center'; g.font = '800 16px ' + FONT; if (k.n) g.fillText(k.n, k.x, k.y);
+        }
+      });
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(ball.x, ball.y, 12, 0, 7); g.fill();
+    },
+  };
+};
+
+// ================================================================= Trivia
+const Trivia = () => {
+  const COLORS = ['#c9343b', '#2466d8', '#a86a00', '#1c8a48'], KEYS = ['up', 'right', 'down', 'left'], ROUNDS = 10, TIME = 15;
+  let list = [], round = -1, left = 0, shown = 0, right = 0, options = [], picks = {}, reveal = false; const score = {};
+  async function load() {
+    const all = await (await fetch('/trivia.json')).json();
+    let used = []; try { used = JSON.parse(localStorage.getItem('trivia')) || []; } catch (e) {}
+    let fresh = all.map((q, i) => i).filter(i => !used.includes(i));
+    if (fresh.length < ROUNDS) { used = []; fresh = all.map((q, i) => i); }  // ya salieron casi todas
+    const chosen = shuffle(fresh).slice(0, ROUNDS); localStorage.setItem('trivia', JSON.stringify([...used, ...chosen]));
+    list = chosen.map(i => all[i]);
+  }
+  const shuffle = a => { for (let i = a.length; i-- > 1;) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const ask = n => ({ to:n, view:'answers', options, colors:COLORS, picked:picks[n]?.i, text:t('Puntos: {n}', { n:score[n] || 0 }) });
+  function next() {
+    if (++round >= list.length) return finish(players.map(p => ({ n:p.n, score:score[p.n] || 0 })));
+    const q = list[round], a = q.a[i18n.lang] || q.a.es, order = shuffle([0, 1, 2, 3]);
+    options = order.map(i => a[i]); right = order.indexOf(0); picks = {}; reveal = false; left = TIME;
+    $('round').textContent = t('Pregunta {a} de {b}', { a:round + 1, b:list.length }); $('q').textContent = q.q[i18n.lang] || q.q.es;
+    $('opts').replaceChildren(...options.map((o, i) => { const d = el('div'); d.style.setProperty('--c', COLORS[i]); d.append(el('span', '', 'ABCD'[i]), o); return d; }));
+    paint(); tell(...active().map(p => ask(p.n)));
+  }
+  function paint() {
+    $('scores').replaceChildren(...players.map(p => {
+      const d = el('div', 'player' + (picks[p.n] || reveal ? '' : ' wait')); d.append(badge(p), `${nameOf(p)} · ${score[p.n] || 0}${reveal && picks[p.n]?.points ? ' (+' + picks[p.n].points + ')' : ''}`); return d;
+    }));
+  }
+  function show() {
+    reveal = true; shown = 4.5;
+    [...$('opts').children].forEach((d, i) => d.classList.toggle('no', i !== right));
+    for (const p of players) {
+      const k = picks[p.n], ok = k?.i === right;
+      if (ok) { k.points = 500 + Math.round(50 * k.left / TIME) * 10; score[p.n] = (score[p.n] || 0) + k.points; }
+      tell({ to:p.n, ...PAD, buzz:ok ? 40 : 250, text:ok ? t('¡Correcto! +{n}', { n:k.points }) : k ? t('Incorrecto') : t('Se acabó el tiempo') });
+    }
+    tune(Object.values(picks).some(k => k.points) ? [523, 659, 784] : [220, 175]); paint();
+  }
+  return {
+    trivia:true, begin() { load().then(next, () => finish([])); },
+    sync() { paint(); if (list.length && !reveal) tell(...active().map(p => ask(p.n))); },
+    input(n, b) {
+      const i = KEYS.indexOf(b);
+      if (i < 0 || reveal || !list.length || picks[n]) return;
+      picks[n] = { i, left }; beep(500 + n * 40, 60); paint();
+    },
+    tick(dt) {
+      if (!list.length || round >= list.length) return;
+      if (reveal) { if ((shown -= dt) <= 0) next(); return; }
+      const before = Math.ceil(left); left -= dt; const now = Math.max(0, Math.ceil(left));
+      $('left').textContent = now; if (now !== before && now <= 3 && now) beep(330, 60);
+      if (left <= 0 || (active().length && active().every(p => picks[p.n]))) show();
+    }, draw() {},
+  };
+};
+
+function bar(list, right) {
+  g.fillStyle = '#171920'; g.fillRect(0, 0, 1280, 80); g.textBaseline = 'middle';
+  const w = Math.min(270, 1120 / Math.max(list.length, 1));
+  list.forEach((k, i) => {
+    const p = players.find(q => q.n === k.n); if (!p) return;
+    g.fillStyle = p.color; g.beginPath(); g.arc(34 + i * w, 40, 18, 0, 7); g.fill();
+    g.fillStyle = '#0b0c11'; g.font = '800 20px ' + FONT; g.textAlign = 'center'; g.fillText(k.n, 34 + i * w, 42);
+    g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 24px ' + FONT; g.fillText(k.score + ' ' + (list.length > 5 ? '' : nameOf(p)), 60 + i * w, 42, w - 70);
+  });
+  g.textAlign = 'right'; g.font = '800 34px ' + FONT; g.fillText(right, 1260, 43);
+}
+function big(text) { g.fillStyle = 'rgba(5,6,10,.55)'; g.fillRect(0, 80, 1280, 640); g.fillStyle = '#fff'; g.font = '800 200px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 640, 400); }
+
+// ================================================================= Menú
+const GAMES = [
+  { name:'Trivia', about:'10 preguntas. Responde rápido en tu celular.', colors:['#7c4dff', '#2c1a6b'], make:Trivia },
+  { name:'Snake', about:'Come, crece y no choques. Dos minutos.', colors:['#2fae5b', '#0d4a2a'], make:Snake },
+  { name:'Pong', about:'Por equipos, o solo contra la tele. A 7 puntos.', colors:['#f0713b', '#7a260f'], make:Pong },
+  { name:'Salir', about:'Volver a la pantalla de inicio.', colors:['#4a4f60', '#1f222c'] },
+];
+function paintTiles() {
+  $('tiles').replaceChildren(...GAMES.map((x, i) => {
+    const b = el('button', i === pickIndex ? 'on' : ''); b.style.setProperty('--a', x.colors[0]); b.style.setProperty('--b', x.colors[1]);
+    b.append(el('b', '', t(x.name)), el('span', '', t(x.about))); b.onclick = () => { pickIndex = i; paintTiles(); choose(); }; return b;
+  }));
+}
+const host = () => active()[0];
+function paintPlayers() {
+  $('players').replaceChildren(...players.map(p => { const d = el('div', 'player' + (p.on ? '' : ' away')); d.append(badge(p), nameOf(p)); return d; }));
+  $('hint').textContent = host() ? t('{name} elige el juego con las flechas y A.', { name:nameOf(host()) }) : t('Escanea el código con tu celular para usarlo de mando.');
+}
+function menuViews() { for (const p of active()) tell({ to:p.n, ...PAD, text:p === host() ? t('Elige el juego en la tele') : t('Esperando a {name}', { name:nameOf(host()) }) }); }
+function choose() {
+  const x = GAMES[pickIndex];
+  if (!x.make) { location.href = '/tv'; return; }
+  if (!active().length) { beep(180, 200); return; }
+  held = {}; paused = false; ended = null; game = x.make();
+  $('menu').hidden = true; $('over').hidden = true; $('game').hidden = false; $('trivia').hidden = !game.trivia; $('c').hidden = !!game.trivia;
+  game.begin();
+}
+function menu() { game = ended = null; paused = false; $('menu').hidden = false; $('over').hidden = $('game').hidden = true; paintTiles(); paintPlayers(); menuViews(); }
+function overlay(title, rows, hint) {
+  $('over').replaceChildren(el('h1', '', title), ...rows.map(([p, points]) => { const d = el('div', 'rank'); d.append(badge(p), nameOf(p), el('em', '', points)); return d; }), el('p', '', hint)); $('over').hidden = false;
+}
+function finish(list, title) {
+  const rows = list.filter(k => k.n).map(k => [players.find(p => p.n === k.n), k.score]).filter(r => r[0]).sort((a, b) => b[1] - a[1]);
+  const top = rows.filter(r => r[1] === rows[0][1]);
+  game = null; ended = performance.now();
+  overlay(title ? t(title) : rows.length < 2 ? t('¡Buen juego!') : top.length > 1 ? t('¡Empate!') : t('¡Gana {name}!', { name:nameOf(rows[0][0]) }), rows, t('A: jugar otra vez · B: volver a los juegos'));
+  tune([523, 659, 784, 1047]); tell({ ...PAD, buzz:120, text:t('A: jugar otra vez · B: volver a los juegos') });
+}
+function pause(on) {
+  paused = on; held = {};
+  if (on) { overlay(t('Pausa'), [], t('A: seguir · B: salir del juego')); tell({ text:t('A: seguir · B: salir del juego') }); }
+  else { $('over').hidden = true; game.sync(); }
+}
+
+function press(n, b) {
+  if (ended) { if (performance.now() - ended < 1200) return; if (b === 'a') choose(); else if (b === 'b') menu(); return; }
+  if (paused) { if (b === 'a') pause(false); else if (b === 'b') menu(); return; }
+  if (game) { if (b === 'b') pause(true); else game.input(n, b); return; }
+  if (n && n !== host()?.n) return;
+  const step = { left:-1, right:1 }[b];
+  if (step) { pickIndex = (pickIndex + step + GAMES.length) % GAMES.length; beep(400, 40); paintTiles(); } else if (b === 'a') choose();
+}
+// El control normal y el teclado también sirven para los menús
+addEventListener('keydown', e => {
+  const b = { ArrowLeft:'left', ArrowRight:'right', Enter:'a', ' ':'a', Escape:'b', Backspace:'b' }[e.key]; if (!b || e.repeat) return;
+  e.preventDefault(); if (!game && !ended && b === 'b') location.href = '/tv'; else press(0, b);
+});
+
+let alone = 0, lastFrame = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - lastFrame) / 1000); lastFrame = now;
+  if (game && !paused) { const x = game; x.tick(dt); if (game === x) x.draw(); }
+  if ((game || ended) && !active().length) { if ((alone += dt) > 15) { alone = 0; menu(); } } else alone = 0;
+  requestAnimationFrame(frame);
+}
+
+function listen() {
+  const s = new EventSource('/api/game/tv');
+  s.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.players) {
+      players = m.players;
+      for (const n in held) if (!active().some(p => p.n === +n)) delete held[n];
+      if (game && !paused) { if (!game.trivia) tell(PAD); game.sync(); } else if (!game && !ended) { paintPlayers(); menuViews(); } else tell(PAD);
+      return;
+    }
+    const set = held[m.p] ??= new Set();
+    if (m.d) { set.add(m.b); press(m.p, m.b); } else set.delete(m.b);
+  };
+  s.onerror = () => { if (s.readyState === 2) setTimeout(listen, 1500); };
+}
+let link = '';
+async function info() {
+  try {
+    const j = await (await fetch('/api/info')).json();
+    if (await setLang(pickLang([j.lang, ...navigator.languages], Object.keys(j.languages)))) { paintTiles(); paintPlayers(); }
+    const base = `http://${j.ip}:${j.port}/play`, now = base + '#room=' + j.room;
+    if (now === link || !j.room) return;
+    link = now; $('qr').innerHTML = qrSvg(now); $('addr').textContent = base.replace('http://', ''); $('code').textContent = j.room;
+  } catch (e) { console.error(e); }
+}
+paintTiles(); paintPlayers();
+info().then(() => { listen(); requestAnimationFrame(frame); }); setInterval(info, 10000);
+</script>
+</body>
+</html>

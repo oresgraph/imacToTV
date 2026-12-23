@@ -12,6 +12,7 @@ done
 # Tamaño del puntero: el elegido en el control o, si no, TV_CURSOR_SIZE
 cursor() {
   export XCURSOR_THEME=Adwaita XCURSOR_SIZE
+  [ -f /usr/share/icons/TVCasera/index.theme ] && XCURSOR_THEME=TVCasera
   XCURSOR_SIZE="$(cd /opt/tv-casera/control && python3 -c 'import settings; print(settings.load()["cursor_size"])')"
   : "${XCURSOR_SIZE:=96}"
   mkdir -p "$HOME/.config/gtk-3.0"

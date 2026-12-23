@@ -15,6 +15,7 @@
   * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; overscroll-behavior:none; }
   body { background:var(--bg); color:var(--fg); font:16px/1.35 system-ui,-apple-system,Roboto,sans-serif; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #playBtn { flex:none; }
   #app { height:100dvh; max-width:480px; margin:auto; display:flex; flex-direction:column; gap:12px; padding:calc(env(safe-area-inset-top) + 12px) 16px 0; background:linear-gradient(var(--app),transparent 240px); transition:background .3s; }
   button { font:inherit; color:inherit; background:var(--btn); border:0; border-radius:16px; min-height:48px; cursor:pointer; touch-action:manipulation; display:flex; align-items:center; justify-content:center; gap:8px; }
   button:active, button.held { background:var(--press); }
@@ -148,6 +149,8 @@
   </header>
   <div id="bar"><i></i></div>
   <nav aria-label="Aplicaciones"><div id="apps" data-dyn></div></nav>
+
+  <button id="playBtn" class="pri" hidden>🎮 <span>Usar este celular como mando</span></button>
 
   <main>
     <section class="view on" id="v-control">
@@ -308,6 +311,8 @@ async function api(path, body, quiet) {
   } catch (e) { toast(t('No hay conexión con la TV')); return { ok:false }; }
 }
 const cmd = (c, extra, quiet = true) => api('/api/cmd', { cmd:c, ...extra }, quiet);
+let room = '';
+$('#playBtn').onclick = () => { location.href = '/play#room=' + room; };
 const soon = () => setTimeout(refresh, 700);
 
 // ---- Botones. Los data-hold se repiten al mantenerlos presionados
@@ -424,6 +429,7 @@ async function refresh() {
     $('#title').textContent = j.app === 'home' ? name : (j.title || '').replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, '') || name;
     $('#sub').textContent = (j.app === 'home' ? t('Elige qué ver') : name) + (m ? ' · ' + (m.duration ? t('{a} de {b}', { a:clock(m.time), b:clock(m.duration) }) : clock(m.time)) : '') + (j.sleep ? ' · ' + sleepText(j.sleep) : '');
     paintSleep(j.sleep);
+    room = j.room; $('#playBtn').hidden = !room;
     $('#bar').style.visibility = m?.duration ? 'visible' : 'hidden';
     $('#bar i').style.width = m?.duration ? 100 * m.time / m.duration + '%' : 0;
     icon($('#playpause'), m && !m.paused ? 'pause' : 'play');
