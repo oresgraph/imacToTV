@@ -66,7 +66,7 @@ EOF
 ENV_FILE="$TVHOME/.config/tv-casera.env"
 if [ ! -f "$ENV_FILE" ]; then
   PIN_VALUE="${TV_PIN:-$(printf '%04d' $((RANDOM % 10000)))}"
-  printf 'TV_PIN=%s\n# Opciones extra de Chrome, por ejemplo: --disable-gpu\nTV_CHROME_EXTRA_FLAGS=\n# Tamaño del puntero: 24, 32, 48, 64 o 96\nTV_CURSOR_SIZE=96\n' "$PIN_VALUE" > "$ENV_FILE"
+  printf 'TV_PIN=%s\n# Opciones extra de Chrome, por ejemplo: --disable-gpu\nTV_CHROME_EXTRA_FLAGS=\n# Tamaño del puntero: 24, 32, 48, 64 o 96\nTV_CURSOR_SIZE=96\n# Minutos sin uso para el protector de pantalla (0 = nunca)\nTV_SCREENSAVER_MINUTES=10\n' "$PIN_VALUE" > "$ENV_FILE"
 fi
 chown -R "$TVUSER:$TVUSER" "$TVHOME"
 chmod 600 "$ENV_FILE"
@@ -82,6 +82,7 @@ systemctl daemon-reload
 
 echo "==> 6/7 Que nunca se suspenda (también es servidor)"
 systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target >/dev/null
+install -m 440 "$DEST/session/apagar.sudoers" /etc/sudoers.d/tv-casera
 install -D -m 644 "$DEST/session/esperar-red.conf" \
   /etc/systemd/system/systemd-networkd-wait-online.service.d/20-tv-casera.conf
 systemctl daemon-reload

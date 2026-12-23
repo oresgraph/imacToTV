@@ -72,6 +72,12 @@ Después, en el navegador elige **"Agregar a pantalla de inicio"** para tenerlo 
 
 Siempre a mano: qué se está viendo, las apps, pausa, ±10 segundos y el volumen.
 
+**Protector de pantalla:** tras 10 minutos sin actividad y sin nada reproduciéndose, la tele queda en negro
+con solo la hora, que cambia de lugar cada minuto. Cualquier botón del control, el teclado o el ratón la despierta.
+
+**Apagar:** el botón de apagado del control apaga toda la iMac, también Jellyfin y los demás servicios, y antes
+pide confirmación. Para encenderla de nuevo hay que pulsar el botón de la iMac.
+
 **Hora:** la tele usa la zona horaria del último celular que abrió el control. Si te mudas o viajas,
 basta con abrirlo allí. No se consulta ningún servicio de ubicación.
 
@@ -149,6 +155,7 @@ ssh -t admin@IP_DE_LA_IMAC 'sudo bash ~/tv-casera/actualizar.sh'
 | Netflix en baja calidad | Es normal: en Linux, Netflix llega a 720p–1080p |
 | Google no deja iniciar sesión | Reintenta; si persiste, inicia sesión en youtube.com desde el mosaico YouTube (no desde Enviar a la TV) |
 | Puntero muy grande o muy chico | Cambia `TV_CURSOR_SIZE=` (24, 32, 48, 64 o 96) en `/home/tv/.config/tv-casera.env` y reinicia la tele |
+| El protector sale muy pronto o muy tarde | Cambia `TV_SCREENSAVER_MINUTES=` (`0` lo desactiva) en `/home/tv/.config/tv-casera.env` y reinicia la tele |
 | Cambiar el PIN | Edita `TV_PIN=` en `/home/tv/.config/tv-casera.env` y reinicia |
 | Ver errores del control | `sudo tail -f /home/tv/.cache/tv-control.log` |
 | Reiniciar solo la tele | `sudo systemctl stop getty@tty1; sleep 5; sudo systemctl start getty@tty1` |
@@ -163,11 +170,13 @@ control/locales/           traducciones (inglés, portugués…)
 control/dial.py            icono de cast de YouTube (DIAL)
 control/volume-osd.js      volumen en pantalla
 actualizar.sh              instala cambios sin repetir todo el instalador
+control/screensaver.js     protector de pantalla con la hora
 control/static/index.html  control para el celular
 control/static/i18n.js     cambia el idioma de las dos pantallas
 control/static/tv.html     pantalla de inicio de la tele
 session/autostart          arranque de la sesión gráfica (Openbox)
 session/esperar-red.conf   arranca con cable o Wi-Fi, lo que esté listo
+session/apagar.sudoers     permite al control apagar la iMac, nada más
 session/kiosk.sh           Chrome en modo kiosco, se relanza si se cierra
 session/run-control.sh     mantiene vivo el servidor de control
 servidor/docker-compose.yml  servicios internos (Jellyfin, Portainer)

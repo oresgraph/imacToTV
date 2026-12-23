@@ -20,6 +20,7 @@
   button:active, button.held { background:var(--press); }
   button:focus-visible, input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
   button.pri { background:var(--acc); color:#06132e; font-weight:700; }
+  button.danger { background:#e5484d; color:#fff; font-weight:700; }
   svg.i { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
   input[type=text],input[type=url] { width:100%; min-width:0; height:52px; font:inherit; color:inherit; background:var(--card); border:1px solid #6b7182; border-radius:16px; padding:0 16px; user-select:text; -webkit-user-select:text; }
 
@@ -104,6 +105,7 @@
   <symbol id="fwd" viewBox="0 0 24 24"><path d="M20 5v5h-5M19.5 10a8 8 0 1 0 .4 4"/></symbol>
   <symbol id="vol" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="power" viewBox="0 0 24 24"><path d="M12 3v9M6.5 7a8 8 0 1 0 11 0"/></symbol>
   <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
   <symbol id="pad-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="mouse" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2.5 6z"/></symbol>
@@ -115,6 +117,7 @@
 <div id="app">
   <header>
     <div class="now"><div id="title" data-dyn>Conectando…</div><div id="sub" data-dyn>TV Casera</div></div>
+    <button id="power-btn" aria-label="Apagar la TV"><svg class="i"><use href="#power"/></svg></button>
     <button id="settings" aria-label="Ajustes"><svg class="i"><use href="#gear"/></svg></button>
   </header>
   <div id="bar"><i></i></div>
@@ -195,6 +198,10 @@
   <label class="lang"><span>Idioma</span><select id="lang" data-dyn></select></label>
   <div class="row"><button type="button" id="reload">Recargar la tele</button><button class="pri" type="submit">Guardar</button></div>
 </form></dialog>
+<dialog id="offBox"><form method="dialog">
+  <h2>¿Apagar la TV?</h2><p>Se apaga toda la iMac, también Jellyfin y los demás servicios. Para encenderla de nuevo hay que pulsar su botón.</p>
+  <div class="row"><button autofocus>Cancelar</button><button type="button" class="danger" id="offYes">Apagar</button></div>
+</form></dialog>
 <div id="toast" data-dyn role="status"></div>
 
 <script src="/i18n.js"></script>
@@ -252,6 +259,8 @@ $('#playpause').onclick = () => { buzz(); cmd('playpause').then(soon); };
 $('#click').onclick = () => { buzz(); cmd('mouse', { click:1 }); };
 $('#reload').onclick = () => { $('#pinBox').close(); cmd('reload', {}, false); };
 $('#settings').onclick = askPin;
+$('#power-btn').onclick = () => { buzz(); $('#offBox').showModal(); };
+$('#offYes').onclick = async () => { $('#offBox').close(); await cmd('poweroff', {}, false); };
 $('#pinForm').onsubmit = () => { pin = $('#pin').value.trim(); store.set('tvPin', pin); start(); };
 $('#lang').onchange = e => { store.set('tvLang', e.target.value); start(); };
 

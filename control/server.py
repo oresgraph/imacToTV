@@ -26,6 +26,10 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(BASE, "static")
 PORT = int(os.environ.get("TV_PORT", "8080"))
 PIN = os.environ.get("TV_PIN", "").strip()
+try:  # minutos sin uso para mostrar el protector de pantalla; 0 lo desactiva
+    SAVER_MINUTES = float(os.environ.get("TV_SCREENSAVER_MINUTES") or 10)
+except ValueError:
+    SAVER_MINUTES = 10.0
 CDP = "http://127.0.0.1:9222"
 HOME = f"http://127.0.0.1:{PORT}/tv"
 
@@ -405,12 +409,84 @@ def save_region(data):
         os.replace(REGION_FILE + ".tmp", REGION_FILE)
 
 
+class ScreenSaver:
+    """Negro con la hora cuando nadie usa la tele y no hay nada reproduciéndose."""
+
+    def __init__(self):
+        with open(os.path.join(BASE, "screensaver.js"), encoding="utf-8") as f:
+            self.js = f.read()
+        self.lock = threading.Lock()
+        self.active = time.monotonic()
+        self.shown = False
+        if SAVER_MINUTES > 0:
+            threading.Thread(target=self._loop, daemon=True).start()
+
+    def _call(self, show=None):
+        region = load_region()
+        opts = {"show": show, "timezone": region.get("timezone"), "lang": region.get("lang", "es"),
+                "hour12": region.get("hour12", True)}
+        found = []
+        for page in pages():
+            res = cdp_call("Runtime.evaluate", {"expression": f"({self.js})({json.dumps(opts)})",
+                                                "returnByValue": True}, page)
+            value = res.get("result", {}).get("value")
+            if value and value["visible"]:
+                found.append(value)
+        return found
+
+    def wake(self):
+        """Hubo actividad. Devuelve True si la pantalla estaba en reposo."""
+        with self.lock:
+            self.active = time.monotonic()
+            was, self.shown = self.shown, False
+            if was:
+                self._call(show=False)
+            return was
+
+    def _loop(self):
+        limit = SAVER_MINUTES * 60
+        while True:
+            time.sleep(min(5, limit / 4))
+            try:
+                with self.lock:
+                    now = time.monotonic()
+                    found = self._call()
+                    if any(p["playing"] for p in found):
+                        self.active = now
+                    elif found:  # teclado y ratón conectados a la iMac
+                        self.active = max(self.active, now - min(p["idle"] for p in found))
+                    idle = now - self.active >= limit
+                    if idle and found:
+                        self._call(show=True)
+                    elif self.shown:
+                        self._call(show=False)
+                    self.shown = idle
+            except Exception:
+                pass  # Chrome está arrancando o la página está cambiando
+
+
+POWEROFF = ("sudo", "-n", "/usr/bin/systemctl", "poweroff")
+
+
+def power_off():
+    """Apaga el equipo. El permiso lo da session/apagar.sudoers."""
+    check = subprocess.run(["sudo", "-n", "-l", *POWEROFF[2:]], check=False, timeout=5,
+                           capture_output=True)
+    if check.returncode != 0:
+        raise ValueError("Falta el permiso para apagar. Ejecuta actualizar.sh en la iMac")
+    print("Apagado desde el control", flush=True)
+    # Un momento después, para que el celular alcance a recibir la respuesta
+    threading.Timer(1, lambda: subprocess.run(POWEROFF, check=False)).start()
+
+
 overlay = VolumeOverlay()
+saver = ScreenSaver()
 app_data = {}  # lo que YouTube TV publica para el celular (screenId)
 
 
 def cast_youtube(body):
     try:
+        saver.wake()
         tv_mode.start(dial.launch_url(body, PORT))
     except Exception as e:
         print(f"No pude abrir YouTube desde el celular: {e}", flush=True)
@@ -427,6 +503,9 @@ def run_command(data):
     elif cmd == "playpause":
         if run_js(PLAY_PAUSE_JS) == "none":
             xdo("key", "space")
+    elif cmd == "poweroff":
+        power_off()
+        return "Apagando…"
     elif cmd == "seek":
         seek(int(data.get("seconds", 0)))
     elif cmd == "volume":
@@ -579,6 +658,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/status":
                 return self._json(200, status())
+            if self.command != "POST":  # una web no debe poder dar órdenes con un simple enlace
+                return self._json(405, {"ok": False, "error": "No existe"})
+            if path in ("/api/open", "/api/cmd") and saver.wake() \
+                    and data.get("cmd") in ("key", "mouse", "back"):
+                return self._json(200, {"ok": True, "message": "Listo"})  # solo despierta la tele
             if path == "/api/open":
                 target = data.get("url") or data.get("text") or data.get("target") or ""
                 if target in APP_COMMANDS:

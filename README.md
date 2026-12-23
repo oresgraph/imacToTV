@@ -79,6 +79,12 @@ Scan the **QR code** on the home screen with your phone's camera. You can also o
 Always at hand: what's playing, your apps, play/pause, ±10 seconds and volume. When you change the
 volume, the TV shows the percentage on top of whatever is on screen.
 
+**Screen saver:** after 10 minutes with no activity and nothing playing, the TV goes black and shows only
+the time, which moves every minute. Any button on the remote, or the keyboard or mouse, wakes it.
+
+**Turn off:** the power button on the remote shuts down the whole iMac, including Jellyfin and the other
+services, after asking you to confirm. To turn it back on, press the iMac's power button.
+
 **Time:** the TV uses the time zone of the last phone that opened the remote. If you travel or move, just open it there.
 
 **Language:** the remote uses your phone's language and the TV follows it. You can change it with the
@@ -154,6 +160,7 @@ Settings live in `/home/tv/.config/tv-casera.env`. Restart after changing them.
 | Netflix in low quality | That's normal: on Linux, Netflix reaches 720p–1080p |
 | Google won't let you sign in | Try again; if it persists, sign in at youtube.com from the YouTube tile |
 | Pointer too big or too small | Change `TV_CURSOR_SIZE=` (24, 32, 48, 64 or 96) |
+| Screen saver too soon or too late | Change `TV_SCREENSAVER_MINUTES=` (`0` turns it off) |
 | Change the PIN | Edit `TV_PIN=` |
 | See the remote's errors | `sudo tail -f /home/tv/.cache/tv-control.log` |
 | Restart only the TV | `sudo systemctl stop getty@tty1; sleep 5; sudo systemctl start getty@tty1` |
@@ -168,11 +175,13 @@ control/apps.json            apps on the TV and the remote
 control/locales/             translations (English, Portuguese…)
 control/dial.py              YouTube cast icon (DIAL)
 control/volume-osd.js        on-screen volume
+control/screensaver.js       screen saver with the time
 control/static/index.html    phone remote
 control/static/tv.html       TV home screen
 control/static/i18n.js       switches the language of both screens
 session/autostart            starts the graphical session (Openbox)
 session/esperar-red.conf     boots with cable or Wi-Fi, whichever is ready
+session/apagar.sudoers       lets the remote shut down the iMac, nothing else
 session/kiosk.sh             Chrome in kiosk mode, reopens if it closes
 session/run-control.sh       keeps the control server running
 servidor/docker-compose.yml  home services (Jellyfin, Portainer)

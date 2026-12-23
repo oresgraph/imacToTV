@@ -16,6 +16,10 @@ chmod 755 "$DEST"/session/*.sh "$DEST"/control/server.py
 TVHOME="$(getent passwd tv | cut -d: -f6)"
 install -o tv -g tv -m 644 "$DEST/session/autostart" "$TVHOME/.config/openbox/autostart"
 
+# Permiso para apagar desde el celular (solo eso)
+visudo -cqf "$DEST/session/apagar.sudoers"
+install -m 440 "$DEST/session/apagar.sudoers" /etc/sudoers.d/tv-casera
+
 # No esperar 2 minutos al arrancar si falta el cable de red
 install -D -m 644 "$DEST/session/esperar-red.conf" \
   /etc/systemd/system/systemd-networkd-wait-online.service.d/20-tv-casera.conf

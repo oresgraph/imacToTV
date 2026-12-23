@@ -105,5 +105,12 @@
  "Pluto TV": "Pluto TV",
  "Spotify": "Spotify",
  "Twitch": "Twitch",
- "PIN": "PIN"
+ "PIN": "PIN",
+ "Apagar la TV": "Turn off the TV",
+ "¿Apagar la TV?": "Turn off the TV?",
+ "Se apaga toda la iMac, también Jellyfin y los demás servicios. Para encenderla de nuevo hay que pulsar su botón.": "This turns off the whole iMac, including Jellyfin and the other services. To turn it back on, you have to press its power button.",
+ "Cancelar": "Cancel",
+ "Apagar": "Turn off",
+ "Apagando…": "Turning off…",
+ "Falta el permiso para apagar. Ejecuta actualizar.sh en la iMac": "Missing permission to turn off. Run actualizar.sh on the iMac"
 }
