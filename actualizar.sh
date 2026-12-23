@@ -19,7 +19,16 @@ install -o tv -g tv -m 644 "$DEST/session/autostart" "$TVHOME/.config/openbox/au
 # Cierra Chrome con calma, para que guarde las sesiones iniciadas, y reinicia la tele.
 pkill -TERM -u tv -o -x chrome || true
 sleep 2
-systemctl restart getty@tty1
+# Con "restart" la pantalla nueva arranca antes de que la anterior suelte la tarjeta de
+# video y se queda atascada: hay que cerrar, esperar y recién entonces abrir.
+systemctl stop getty@tty1
+for _ in $(seq 1 20); do
+  pgrep -u tv -x Xorg >/dev/null || break
+  sleep 0.5
+done
+pkill -KILL -u tv -x Xorg || true
+sleep 3
+systemctl start getty@tty1
 for _ in $(seq 1 40); do
   sleep 1
   if curl -fs -m 2 http://127.0.0.1:8080/dd.xml >/dev/null; then
@@ -27,6 +36,7 @@ for _ in $(seq 1 40); do
     exit 0
   fi
 done
-echo "El control no respondió. Revisa: sudo tail /home/tv/.cache/tv-control.log"
-echo "Para volver atrás: sudo cp -r $DEST.anterior/. $DEST/ && sudo systemctl restart getty@tty1"
+echo "La tele no arrancó. Prueba primero con: sudo reboot"
+echo "Si sigue igual, revisa: sudo tail /home/tv/.cache/tv-control.log /home/tv/.cache/xorg.log"
+echo "Para volver atrás: sudo cp -r $DEST.anterior/. $DEST/ && sudo reboot"
 exit 1

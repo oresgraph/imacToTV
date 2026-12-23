@@ -145,7 +145,7 @@ ssh -t admin@IP_DE_LA_IMAC 'sudo bash ~/tv-casera/actualizar.sh'
 | Puntero muy grande o muy chico | Cambia `TV_CURSOR_SIZE=` (24, 32, 48, 64 o 96) en `/home/tv/.config/tv-casera.env` y reinicia la tele |
 | Cambiar el PIN | Edita `TV_PIN=` en `/home/tv/.config/tv-casera.env` y reinicia |
 | Ver errores del control | `sudo tail -f /home/tv/.cache/tv-control.log` |
-| Reiniciar solo la tele | `sudo systemctl restart getty@tty1` |
+| Reiniciar solo la tele | `sudo systemctl stop getty@tty1; sleep 5; sudo systemctl start getty@tty1` |
 
 ## Archivos
 
