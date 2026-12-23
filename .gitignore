@@ -1,0 +1,10 @@
+# Nunca subir contraseñas ni configuración de cada casa
+.env
+*.env
+secretos*
+CLAUDE.md
+tv-casera-region.json
+
+__pycache__/
+*.pyc
+.DS_Store

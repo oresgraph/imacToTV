@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Instala los cambios de esta carpeta en /opt/tv-casera y reinicia la sesión de la tele
+# (no reinicia el equipo ni los servicios de Docker).
+# Uso:  sudo bash actualizar.sh
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "Ejecútalo con sudo:  sudo bash actualizar.sh"; exit 1; }
+SRC="$(cd "$(dirname "$0")" && pwd)"
+DEST=/opt/tv-casera
+
+python3 -c 'import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]' "$SRC"/control/*.py
+rm -rf "$DEST.anterior"
+cp -a "$DEST" "$DEST.anterior"
+cp -r "$SRC/control" "$SRC/session" "$DEST/"
+chmod 755 "$DEST"/session/*.sh "$DEST"/control/server.py
+
+TVHOME="$(getent passwd tv | cut -d: -f6)"
+install -o tv -g tv -m 644 "$DEST/session/autostart" "$TVHOME/.config/openbox/autostart"
+
+# Cierra Chrome con calma, para que guarde las sesiones iniciadas, y reinicia la tele.
+pkill -TERM -u tv -o -x chrome || true
+sleep 2
+systemctl restart getty@tty1
+for _ in $(seq 1 40); do
+  sleep 1
+  if curl -fs -m 2 http://127.0.0.1:8080/dd.xml >/dev/null; then
+    echo "Listo: TV Casera actualizada."
+    exit 0
+  fi
+done
+echo "El control no respondió. Revisa: sudo tail /home/tv/.cache/tv-control.log"
+echo "Para volver atrás: sudo cp -r $DEST.anterior/. $DEST/ && sudo systemctl restart getty@tty1"
+exit 1

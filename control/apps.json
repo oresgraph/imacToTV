@@ -1,0 +1,15 @@
+[
+  {"id": "youtube", "name": "YouTube", "mark": "▶", "colors": ["#f0313b", "#8f0f1b"], "url": "https://www.youtube.com", "about": "Tus suscripciones, listas y todo lo que sigues, en pantalla grande."},
+  {"id": "netflix", "name": "Netflix", "mark": "N", "colors": ["#b20710", "#3a0508"], "url": "https://www.netflix.com/browse", "about": "Series y películas. Continúa donde te quedaste."},
+  {"id": "prime", "name": "Prime Video", "mark": "prime", "colors": ["#1a98ff", "#0b3a75"], "url": "https://www.primevideo.com", "about": "Películas, series y estrenos de Amazon."},
+  {"id": "disney", "name": "Disney+", "mark": "D+", "colors": ["#1c6f8c", "#0a1a4a"], "url": "https://www.disneyplus.com/home", "about": "Disney, Pixar, Marvel, Star Wars y National Geographic."},
+  {"id": "hbomax", "name": "HBO Max", "mark": "max", "colors": ["#5b5f73", "#15161d"], "url": "https://play.hbomax.com", "about": "Series de HBO, cine y estrenos de Warner."},
+  {"id": "jellyfin", "name": "Mis videos", "mark": "🎬", "colors": ["#9a5be0", "#35257f"], "url": "http://127.0.0.1:8096", "about": "Tus películas y series, guardadas en casa."},
+  {"id": "cast", "name": "Enviar a la TV", "mark": "cast", "colors": ["#3b86f7", "#163a88"], "cmd": "youtube-tv", "about": "En la app de YouTube del celular, toca el icono de enviar y elige TV Casera."},
+  {"id": "appletv", "name": "Apple TV", "mark": "tv+", "colors": ["#6b6f7a", "#1b1c21"], "url": "https://tv.apple.com", "about": "Series y películas originales de Apple."},
+  {"id": "paramount", "name": "Paramount+", "mark": "P+", "colors": ["#1f6bff", "#0a2a8a"], "url": "https://www.paramountplus.com", "about": "Cine, series y animación de Paramount."},
+  {"id": "crunchyroll", "name": "Crunchyroll", "mark": "cr", "colors": ["#f47521", "#8a3606"], "url": "https://www.crunchyroll.com", "about": "Anime con subtítulos y doblaje."},
+  {"id": "pluto", "name": "Pluto TV", "mark": "pluto", "colors": ["#a08c00", "#3b3300"], "url": "https://pluto.tv", "about": "Canales en vivo y películas gratis, con anuncios."},
+  {"id": "spotify", "name": "Spotify", "mark": "♫", "colors": ["#1aa34a", "#0b4a22"], "url": "https://open.spotify.com", "about": "Tu música y tus pódcasts."},
+  {"id": "twitch", "name": "Twitch", "mark": "tw", "colors": ["#9146ff", "#3c1a78"], "url": "https://www.twitch.tv", "about": "Transmisiones en vivo."}
+]

@@ -1,0 +1,41 @@
+# Servicios internos de la iMac. Levantar con:
+#   cd /opt/tv-casera/servidor && docker compose up -d
+#
+# La iMac tiene RAM limitada (normalmente 8 GB): deja unos 3-4 GB libres
+# para Chrome y no pongas aquí nada pesado (bases de datos grandes, IA, etc.).
+
+services:
+  # Tu "Netflix propio": tus películas y series en /srv/media.
+  # En la TV aparece como el mosaico "Mis videos". Web: http://IP:8096
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    ports:
+      - "8096:8096"
+    volumes:
+      - /srv/jellyfin/config:/config
+      - /srv/jellyfin/cache:/cache
+      - /srv/media:/media:ro
+    mem_limit: 2g
+
+  # Panel web para administrar los contenedores. Web: https://IP:9443
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: portainer
+    restart: unless-stopped
+    ports:
+      - "9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /srv/portainer:/data
+    mem_limit: 256m
+
+  # Ejemplo para agregar más servicios internos (descomenta y ajusta):
+  # mi-servicio:
+  #   image: nginx:alpine
+  #   restart: unless-stopped
+  #   ports:
+  #     - "8081:80"
+  #   volumes:
+  #     - /srv/www:/usr/share/nginx/html:ro
