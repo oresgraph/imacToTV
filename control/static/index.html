@@ -194,6 +194,7 @@
         <button class="pri" type="submit">Abrir en la TV</button>
       </form>
       <div class="help"><h2>YouTube</h2><p>En la app, toca el icono de cast y elige <b>TV Casera</b>.</p></div>
+      <div class="help"><h2>iPhone, iPad y Mac</h2><p>Para ver tu pantalla en la tele, abre el Centro de control, toca Duplicar pantalla y elige <b>TV Casera</b>. Netflix, Disney+ y otros videos protegidos no se ven así: usa su enlace.</p></div>
       <div class="help"><h2>Netflix, Prime Video, Disney+ y otras</h2>
         <p>En la app, toca Compartir → Copiar enlace, y pégalo arriba.</p>
         <p>Para hacerlo en un toque, crea en el celular un atajo de compartir «Ver en la TV» que mande el enlace a <code id="endpoint" data-dyn></code> (pasos en el README).</p></div>
@@ -256,6 +257,12 @@
       <div class="row"><button id="photoAdd">Agregar fotos</button></div>
       <input id="photoFile" type="file" accept="image/*" multiple hidden>
       <div id="photos" data-dyn></div>
+    </section>
+
+    <section id="airplaySet">
+      <h3>AirPlay</h3>
+      <label class="opt"><span>Recibir la pantalla de iPhone, iPad y Mac</span><input type="checkbox" role="switch" data-set="airplay"></label>
+      <p>En el iPhone abre el Centro de control, toca Duplicar pantalla y elige TV Casera. La primera vez pide el PIN de la tele.</p>
     </section>
 
     <section>
@@ -428,6 +435,7 @@ async function refresh() {
     const name = j.app === 'home' ? t('Pantalla de inicio') : app ? t(app.name) : 'TV Casera';
     $('#title').textContent = j.app === 'home' ? name : (j.title || '').replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, '') || name;
     $('#sub').textContent = (j.app === 'home' ? t('Elige qué ver') : name) + (m ? ' · ' + (m.duration ? t('{a} de {b}', { a:clock(m.time), b:clock(m.duration) }) : clock(m.time)) : '') + (j.sleep ? ' · ' + sleepText(j.sleep) : '');
+    if (j.mirror) { $('#title').textContent = j.mirror; $('#sub').textContent = t('Duplicando su pantalla. Toca Inicio para terminar'); }
     paintSleep(j.sleep);
     room = j.room; $('#playBtn').hidden = !room;
     $('#bar').style.visibility = m?.duration ? 'visible' : 'hidden';
@@ -463,6 +471,7 @@ function paintSettings(s) {
     if (![...el.options].some(o => +o.value === v || o.value === v)) el.add(new Option(el.dataset.set === 'saver_minutes' ? v + ' min' : v, v));
     el.value = v;
   });
+  $('#airplaySet').hidden = !s.airplay_ready;
   all('[data-when]').forEach(el => el.hidden = !el.dataset.when.split(' ').includes(s.saver_source));
 }
 all('[data-set]').forEach(el => el.onchange = async () => {

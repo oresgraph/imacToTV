@@ -105,6 +105,14 @@ basta con abrirlo allí. No se consulta ningún servicio de ubicación.
 cambiar en **Configuración**. Para agregar otro, copia `control/locales/en.json` como `xx.json` (`fr.json`,
 por ejemplo), cambia `_name` y traduce los textos de la derecha. Lo que falte se verá en español.
 
+### Duplicar un iPhone, iPad o Mac (AirPlay)
+
+Abre **Centro de control → Duplicar pantalla** y elige **TV Casera**. La primera vez escribe el PIN de la tele como código
+de AirPlay. Para terminar, toca **Inicio** en el control. Se desactiva en **Configuración → AirPlay**, o no se instala con `WITH_AIRPLAY=0`.
+
+Los videos protegidos (Netflix, Disney+…) no se pueden duplicar: comparte su enlace. El PIN debe tener exactamente 4 números.
+AirPlay se recibe con [UxPlay](https://github.com/FDH2/UxPlay).
+
 ### Juegos
 
 ![Menú de juegos, snake y el celular como mando](docs/games-es.jpg)
@@ -213,6 +221,7 @@ control/photos.py          tus fotos y las libres de Wikimedia Commons
 control/system.py          disco, memoria, temperatura, red y velocidad de internet
 control/notice.js          avisos en la tele (apagado automático)
 control/game.py            une los celulares con los juegos
+control/airplay.py         recibe la pantalla de un iPhone, iPad o Mac
 control/native.py          abre los juegos instalados (Doom y otros)
 control/static/games.html  menú de juegos, trivia, snake y pong (en la tele)
 control/static/play.html   mando de juego (en el celular)

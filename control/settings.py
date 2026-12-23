@@ -20,6 +20,7 @@ RULES = {
     "saver_topic": ("all", ("all", "landscapes", "space")),
     "saver_seconds": (30, range(5, 601)),
     "saver_clock": (True, (True, False)),
+    "airplay": (True, (True, False)),
     "cursor_size": (int(_env("TV_CURSOR_SIZE", 96)), (24, 32, 48, 64, 96)),
 }
 _lock = threading.Lock()

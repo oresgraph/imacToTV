@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import websocket  # paquete python3-websocket
 
+import airplay
 import dial
 import game
 import native
@@ -367,6 +368,7 @@ def status():
                 out["media"] = run_js(MEDIA_JS)
             except Exception:
                 pass  # la página está cargando
+    out["mirror"] = mirror.client
     try:
         out["volume"], out["muted"] = get_volume()
     except Exception:
@@ -649,8 +651,27 @@ def apply_settings(changes):
             pass  # se cerró antes de contestar
         finally:
             ws.close()
+    if "airplay" in changed:
+        mirror.set(changes["airplay"])
     if any(k.startswith("saver") for k in changed):
         saver.refresh()
+
+
+def mirror_started():
+    """Un iPhone empezó a enviar: que no suene además lo que hubiera en la tele."""
+    native.runner.stop()
+    saver.wake()
+    try:
+        on_every_page("document.querySelectorAll('video,audio').forEach(v => v.pause())")
+    except Exception:
+        pass  # Chrome está arrancando
+
+
+def close_overlays():
+    """Quita lo que tape a Chrome: un juego instalado o la pantalla de un iPhone."""
+    native.runner.stop()
+    if mirror.client:
+        mirror.stop()
 
 
 with open(os.path.join(BASE, "notice.js"), encoding="utf-8") as _f:
@@ -658,13 +679,14 @@ with open(os.path.join(BASE, "notice.js"), encoding="utf-8") as _f:
 overlay = VolumeOverlay()
 saver = ScreenSaver()
 sleep_timer = SleepTimer()
+mirror = airplay.AirPlay(PIN, mirror_started)
 app_data = {}  # lo que YouTube TV publica para el celular (screenId)
 
 
 def cast_youtube(body):
     try:
         saver.wake()
-        native.runner.stop()
+        close_overlays()
         tv_mode.start(dial.launch_url(body, PORT))
     except Exception as e:
         print(f"No pude abrir YouTube desde el celular: {e}", flush=True)
@@ -717,7 +739,7 @@ def run_command(data):
     elif cmd == "reload":
         cdp_call("Page.reload")
     elif cmd == "youtube-tv":
-        native.runner.stop()
+        close_overlays()
         tv_mode.start()
         return "Listo: en la app de YouTube toca el icono de cast"
     else:
@@ -902,7 +924,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/system":
                 return self._json(200, system.info())
             if path == "/api/settings" and self.command == "GET":
-                return self._json(200, settings.load())
+                return self._json(200, {**settings.load(), "airplay_ready": mirror.ready()})
             if path == "/api/photos" and self.command == "GET":
                 return self._json(200, photos.mine())
             if path.startswith("/api/photos/"):
@@ -918,7 +940,7 @@ class Handler(BaseHTTPRequestHandler):
                     and data.get("cmd") in ("key", "mouse", "back"):
                 return self._json(200, {"ok": True, "message": "Listo"})  # solo despierta la tele
             if path == "/api/open":
-                native.runner.stop()
+                close_overlays()
                 target = data.get("url") or data.get("text") or data.get("target") or ""
                 if target in APP_COMMANDS:
                     return self._json(200, {"ok": True, "message": run_command(
@@ -986,6 +1008,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     dial.start_discovery(PORT)
+    mirror.set(settings.load()["airplay"])
     system.speed.watch(busy=lambda: saver.playing)
     print(f"TV Casera escuchando en http://{lan_ip()}:{PORT}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

@@ -111,6 +111,14 @@ services, after asking you to confirm. To turn it back on, press the iMac's powe
 **Settings**. To add another one, copy `control/locales/en.json` to `xx.json` (for example `fr.json`),
 change `_name` and translate the text on the right. Anything missing shows in Spanish.
 
+### Mirror an iPhone, iPad or Mac (AirPlay)
+
+Open **Control Center → Screen Mirroring** and choose **TV Casera**. The first time, enter the TV's PIN as the AirPlay
+code. Press **Home** on the remote to stop. You can turn it off in **Settings → AirPlay**, or skip installing it with `WITH_AIRPLAY=0`.
+
+Protected video (Netflix, Disney+…) can't be mirrored: share its link instead. The PIN must have exactly 4 digits.
+AirPlay is received with [UxPlay](https://github.com/FDH2/UxPlay).
+
 ### Games
 
 ![Games menu, snake and the phone as a controller](docs/games-en.jpg)
@@ -218,6 +226,7 @@ control/photos.py            your photos and the free ones from Wikimedia Common
 control/system.py            disk, memory, temperature, network and internet speed
 control/notice.js            on-screen notices (sleep timer)
 control/game.py              connects the phones to the games
+control/airplay.py           receives the screen of an iPhone, iPad or Mac
 control/native.py            opens the installed games (Doom and others)
 control/static/games.html    games menu, trivia, snake and pong (on the TV)
 control/static/play.html     game controller (on the phone)

@@ -27,6 +27,14 @@ if [ "${WITH_GAMES:-1}" = "1" ]; then
 fi
 install -o tv -g tv -m 644 "$DEST/session/autostart" "$TVHOME/.config/openbox/autostart"
 
+# AirPlay (duplicar la pantalla del iPhone). Para no instalarlo: WITH_AIRPLAY=0
+if [ "${WITH_AIRPLAY:-1}" = "1" ] && ! command -v uxplay >/dev/null; then
+  echo "Instalando AirPlay…"
+  export DEBIAN_FRONTEND=noninteractive
+  { apt-get update -qq && apt-get install -y -qq --no-install-recommends uxplay gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-x gstreamer1.0-gl gstreamer1.0-pulseaudio >/dev/null; } \
+    || echo "No se pudo instalar AirPlay; lo demás sigue funcionando."
+fi
+
 # Permiso para apagar desde el celular (solo eso)
 visudo -cqf "$DEST/session/apagar.sudoers"
 python3 "$DEST/session/cursor.py" /usr/share/icons/TVCasera  # puntero de la tele

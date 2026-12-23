@@ -36,6 +36,11 @@ if [ "${WITH_GAMES:-1}" = "1" ]; then
   install -d -o "${SUDO_USER:-root}" /srv/media/juegos/doom
 fi
 
+if [ "${WITH_AIRPLAY:-1}" = "1" ]; then
+  apt-get install -y --no-install-recommends uxplay gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-x gstreamer1.0-gl gstreamer1.0-pulseaudio \
+    || echo "   (Sin AirPlay)"
+fi
+
 echo "==> 2/7 Google Chrome (trae Widevine, necesario para Netflix)"
 if ! command -v google-chrome >/dev/null 2>&1; then
   wget -qO /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
