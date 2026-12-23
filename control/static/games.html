@@ -21,6 +21,7 @@
   #tiles { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:2.6vh; }
   #tiles button { height:27vh; border:0; border-radius:2.6vh; text-align:left; color:#fff; padding:2.6vh 3vh; font:inherit; background:linear-gradient(135deg,var(--a),var(--b)); display:flex; flex-direction:column; justify-content:flex-end; opacity:.75; cursor:pointer; transition:transform .18s,opacity .18s; outline:none; }
   #tiles b { font-size:4.4vh; } #tiles span { font-size:2.2vh; line-height:1.35; min-height:6vh; margin-top:.6vh; }
+  #tiles.many button { height:17.5vh; padding:2vh 2.6vh; } #tiles.many b { font-size:3.4vh; } #tiles.many span { font-size:1.9vh; min-height:5.2vh; }
   #tiles .on { transform:scale(1.05); opacity:1; box-shadow:0 0 0 .5vh #07080d,0 0 0 1vh #fff; }
 
   #game { position:fixed; inset:0; background:#07080d; cursor:none; }
@@ -58,7 +59,7 @@
 const $ = id => document.getElementById(id), g = $('c').getContext('2d');
 const FONT = '"Noto Sans Display","Noto Sans",system-ui,sans-serif';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-let players = [], held = {}, game = null, paused = false, ended = null, pickIndex = 0;
+let native = false, players = [], held = {}, game = null, paused = false, ended = null, pickIndex = 0;
 const active = () => players.filter(p => p.on), nameOf = p => p.name || t('Jugador {n}', { n:p.n });
 const badge = p => { const i = el('i', '', p.n); i.style.setProperty('--c', p.color); return i; };
 
@@ -297,6 +298,7 @@ const GAMES = [
   { name:'Salir', about:'Volver a la pantalla de inicio.', colors:['#4a4f60', '#1f222c'] },
 ];
 function paintTiles() {
+  $('tiles').className = GAMES.length > 4 ? 'many' : '';
   $('tiles').replaceChildren(...GAMES.map((x, i) => {
     const b = el('button', i === pickIndex ? 'on' : ''); b.style.setProperty('--a', x.colors[0]); b.style.setProperty('--b', x.colors[1]);
     b.append(el('b', '', t(x.name)), el('span', '', t(x.about))); b.onclick = () => { pickIndex = i; paintTiles(); choose(); }; return b;
@@ -310,8 +312,15 @@ function paintPlayers() {
 function menuViews() { for (const p of active()) tell({ to:p.n, ...PAD, text:p === host() ? t('Elige el juego en la tele') : t('Esperando a {name}', { name:nameOf(host()) }) }); }
 function choose() {
   const x = GAMES[pickIndex];
-  if (!x.make) { location.href = '/tv'; return; }
+  if (!x.make && !x.id) { location.href = '/tv'; return; }
   if (!active().length) { beep(180, 200); return; }
+  if (x.id) {  // juego instalado en la iMac: se abre encima de esta página
+    if (native) return;
+    native = true; overlay(t(x.name), [], t('Abriendo…'));
+    fetch('/api/game/start', { method:'POST', headers:{ 'Content-Type':'application/json', 'X-TV-Lang':i18n.lang }, body:JSON.stringify({ id:x.id }) }).then(r => r.json()).then(j => {
+      if (j.ok) return; overlay(t(x.name), [], j.error); setTimeout(() => { native = false; menu(); }, 4000); });
+    return;
+  }
   held = {}; paused = false; ended = null; game = x.make();
   $('menu').hidden = true; $('over').hidden = true; $('game').hidden = false; $('trivia').hidden = !game.trivia; $('c').hidden = !!game.trivia;
   game.begin();
@@ -338,12 +347,14 @@ function press(n, b) {
   if (paused) { if (b === 'a') pause(false); else if (b === 'b') menu(); return; }
   if (game) { if (b === 'b') pause(true); else game.input(n, b); return; }
   if (n && n !== host()?.n) return;
-  const step = { left:-1, right:1 }[b];
+  if (native) return;
+  const step = { left:-1, right:1, up:-4, down:4 }[b];
+  if (Math.abs(step) === 4 && !GAMES[pickIndex + step]) return;
   if (step) { pickIndex = (pickIndex + step + GAMES.length) % GAMES.length; beep(400, 40); paintTiles(); } else if (b === 'a') choose();
 }
 // El control normal y el teclado también sirven para los menús
 addEventListener('keydown', e => {
-  const b = { ArrowLeft:'left', ArrowRight:'right', Enter:'a', ' ':'a', Escape:'b', Backspace:'b' }[e.key]; if (!b || e.repeat) return;
+  const b = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down', Enter:'a', ' ':'a', Escape:'b', Backspace:'b' }[e.key]; if (!b || e.repeat) return;
   e.preventDefault(); if (!game && !ended && b === 'b') location.href = '/tv'; else press(0, b);
 });
 
@@ -351,6 +362,7 @@ let alone = 0, lastFrame = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - lastFrame) / 1000); lastFrame = now;
   if (game && !paused) { const x = game; x.tick(dt); if (game === x) x.draw(); }
+  if (native) { requestAnimationFrame(frame); return; }
   if ((game || ended) && !active().length) { if ((alone += dt) > 15) { alone = 0; menu(); } } else alone = 0;
   requestAnimationFrame(frame);
 }
@@ -359,8 +371,10 @@ function listen() {
   const s = new EventSource('/api/game/tv');
   s.onmessage = e => {
     const m = JSON.parse(e.data);
+    if ('native' in m) { const was = native; native = !!m.native; if (was && !native) menu(); return; }
     if (m.players) {
       players = m.players;
+      if (native) { paintPlayers(); return; }
       for (const n in held) if (!active().some(p => p.n === +n)) delete held[n];
       if (game && !paused) { if (!game.trivia) tell(PAD); game.sync(); } else if (!game && !ended) { paintPlayers(); menuViews(); } else tell(PAD);
       return;
@@ -381,7 +395,8 @@ async function info() {
   } catch (e) { console.error(e); }
 }
 paintTiles(); paintPlayers();
-info().then(() => { listen(); requestAnimationFrame(frame); }); setInterval(info, 10000);
+const installed = fetch('/api/game/list').then(r => r.json()).then(l => { GAMES.splice(-1, 0, ...l); paintTiles(); }, () => {});
+Promise.all([info(), installed]).then(() => { listen(); requestAnimationFrame(frame); }); setInterval(info, 10000);
 </script>
 </body>
 </html>

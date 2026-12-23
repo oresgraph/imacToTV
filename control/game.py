@@ -9,8 +9,10 @@ import re
 import secrets
 import threading
 
+from native import runner
+
 COLORS = ("#4f8cff", "#ff5a5f", "#3ecf6b", "#ffc53d", "#c77dff", "#ff8f3d", "#2fd3d8", "#ff7ac6")
-BUTTONS = {"up", "down", "left", "right", "a", "b", "x", "y"}
+BUTTONS = {"up", "down", "left", "right", "a", "b", "x", "y", "start"}
 LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sin 0/O ni 1/I/L
 AWAY = 20  # segundos que se guarda el lugar de quien se desconectó
 
@@ -81,7 +83,12 @@ class Room:
             raise ValueError("Vuelve a entrar al juego")
         for event in events[:40]:
             button, down = event if isinstance(event, list) and len(event) == 2 else (None, 0)
-            if isinstance(button, str) and button in BUTTONS:
+            if runner.game:  # un juego instalado: los botones le llegan como teclas
+                if button == "close" and down:
+                    runner.stop()
+                elif isinstance(button, str) and button in BUTTONS:
+                    runner.press(player["n"], button, bool(down))
+            elif isinstance(button, str) and button in BUTTONS:
                 for tv in list(self.tvs):
                     tv.put({"p": player["n"], "b": button, "d": 1 if down else 0})
 
@@ -94,11 +101,26 @@ class Room:
                 if message.get("to") in (None, n):
                     stream.put(message)
 
+    @staticmethod
+    def _native_view():
+        game = runner.public()
+        return {"view": "pad", "native": True, "labels": game["labels"], "text": game["name"]}
+
+    def native_changed(self):
+        """Se abrió o se cerró un juego instalado."""
+        if runner.game:
+            self.send([self._native_view()])
+        with self.lock:
+            for tv in self.tvs:
+                tv.put({"native": runner.public()})
+            self._announce()
+
     # ------------------------------------------------------------ conexiones
     def stream_tv(self, write):
         mine = queue.Queue()
         with self.lock:
             self.tvs.append(mine)
+            mine.put({"native": runner.public()})
             self._announce()
         try:
             self._pump(mine, write)
@@ -118,7 +140,9 @@ class Room:
             if player["stream"]:
                 player["stream"].put(None)  # el mismo celular volvió a conectarse
             player["stream"] = mine
-            if not self.tvs:
+            if runner.game:
+                mine.put(self._native_view())
+            elif not self.tvs:
                 mine.put({"view": "off"})
             self._announce()
         try:
@@ -127,6 +151,7 @@ class Room:
             with self.lock:
                 if player["stream"] is mine:
                     player["stream"] = None
+                    runner.release(player["n"])
                     if self.players.get(player_id) is player:
                         self._forget_later(player_id, player)
                         self._announce()
@@ -149,3 +174,4 @@ class Room:
 
 
 room = Room()
+runner.on_change = room.native_changed

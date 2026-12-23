@@ -114,6 +114,11 @@ Abre **Juegos** en la tele y que cada jugador escanee el QR: cada celular se vue
 - **Trivia:** 10 preguntas que se responden en el celular. Agrega las tuyas en `control/static/trivia.json` (la primera respuesta es la correcta).
 - **Snake:** dos minutos. Comer da 1 punto; chocar quita 2 y le da 3 a la serpiente contra la que chocaste.
 - **Pong:** por equipos, o solo contra la tele.
+- **Doom, Blob Wars y SuperTux:** juegos libres que se instalan desde Ubuntu. Doom usa [Freedoom](https://freedoom.github.io), su
+  versión libre; si tienes el original, copia `DOOM.WAD` o `DOOM2.WAD` en `/srv/media/juegos/doom`. Son para un jugador: todos
+  los mandos mueven al mismo personaje, así que túrnense. Para no instalarlos, usa `WITH_GAMES=0`.
+
+En el mando, **Control TV** te devuelve al control de la tele (solo en los celulares que ya tienen el PIN).
 
 El código del juego solo sirve para jugar: los invitados no pueden usar el control, ver el PIN ni apagar la tele.
 
@@ -208,6 +213,7 @@ control/photos.py          tus fotos y las libres de Wikimedia Commons
 control/system.py          disco, memoria, temperatura, red y velocidad de internet
 control/notice.js          avisos en la tele (apagado automático)
 control/game.py            une los celulares con los juegos
+control/native.py          abre los juegos instalados (Doom y otros)
 control/static/games.html  menú de juegos, trivia, snake y pong (en la tele)
 control/static/play.html   mando de juego (en el celular)
 session/cursor.py          dibuja el puntero de la tele

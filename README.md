@@ -120,6 +120,11 @@ Open **Games** on the TV and have each player scan the QR code: every phone beco
 - **Trivia:** 10 questions, answered on your phone. Add your own in `control/static/trivia.json` (the first answer is the right one).
 - **Snake:** two minutes. Eating gives 1 point; crashing costs 2, and gives 3 to whoever you crash into.
 - **Pong:** in teams, or alone against the TV.
+- **Doom, Blob Wars and SuperTux:** free games installed from Ubuntu. Doom uses [Freedoom](https://freedoom.github.io), its free
+  version; if you own the original, copy `DOOM.WAD` or `DOOM2.WAD` to `/srv/media/juegos/doom`. They are for one player: every
+  controller moves the same character, so take turns. To skip them, run the installer with `WITH_GAMES=0`.
+
+On the controller, **TV remote** takes you back to the remote (only on phones that already have the PIN).
 
 The game code only lets people play: guests can't use the remote, see the PIN or turn off the TV.
 
@@ -213,6 +218,7 @@ control/photos.py            your photos and the free ones from Wikimedia Common
 control/system.py            disk, memory, temperature, network and internet speed
 control/notice.js            on-screen notices (sleep timer)
 control/game.py              connects the phones to the games
+control/native.py            opens the installed games (Doom and others)
 control/static/games.html    games menu, trivia, snake and pong (on the TV)
 control/static/play.html     game controller (on the phone)
 session/cursor.py            draws the TV's mouse pointer

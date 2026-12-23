@@ -23,6 +23,7 @@ import websocket  # paquete python3-websocket
 
 import dial
 import game
+import native
 import photos
 import settings
 import system
@@ -492,6 +493,9 @@ class ScreenSaver:
 
     def _step(self, cfg):
         now = time.monotonic()
+        if native.runner.game:  # hay un juego encima de Chrome
+            self.active = now
+            return
         found = self._call()
         self.playing = any(p["playing"] for p in found)
         if found:  # teclado y ratón conectados a la iMac
@@ -541,6 +545,8 @@ def power_off():
 def notice(text, seconds):
     """Muestra un aviso en la tele, en su idioma."""
     text = translate(text, load_region().get("lang", "es")) if text else ""
+    if text and native.runner.game:  # el juego tapa los avisos: van a los mandos
+        game.room.send([{"text": text, "buzz": 300}])
     try:
         on_every_page(f"({NOTICE_JS})({json.dumps(text)}, {seconds})")
     except Exception as e:
@@ -658,6 +664,7 @@ app_data = {}  # lo que YouTube TV publica para el celular (screenId)
 def cast_youtube(body):
     try:
         saver.wake()
+        native.runner.stop()
         tv_mode.start(dial.launch_url(body, PORT))
     except Exception as e:
         print(f"No pude abrir YouTube desde el celular: {e}", flush=True)
@@ -710,6 +717,7 @@ def run_command(data):
     elif cmd == "reload":
         cdp_call("Page.reload")
     elif cmd == "youtube-tv":
+        native.runner.stop()
         tv_mode.start()
         return "Listo: en la app de YouTube toca el icono de cast"
     else:
@@ -843,12 +851,18 @@ class Handler(BaseHTTPRequestHandler):
             if action == "stream" and self.command == "GET":
                 player = query.get("id", [""])[0]
                 return self._events(lambda write: room.stream_player(player, write))
-            if action in ("tv", "send"):
+            if action in ("tv", "send", "list", "start"):
                 if not self._authed(query):
                     return self._json(401, {"ok": False, "error": "PIN incorrecto"})
                 if action == "tv" and self.command == "GET":
                     return self._events(room.stream_tv)
-                if self.command == "POST":
+                if action == "list" and self.command == "GET":
+                    return self._json(200, [{k: g[k] for k in ("id", "name", "about", "colors")}
+                                            for g in native.catalog()])
+                if self.command == "POST" and action == "start":
+                    native.runner.start(data.get("id"))
+                    return self._json(200, {"ok": True})
+                if self.command == "POST" and action == "send":
                     room.send([m for m in data.get("messages", []) if isinstance(m, dict)])
                     return self._json(200, {"ok": True})
             elif self.command == "POST" and action == "join":
@@ -863,6 +877,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(404, {"ok": False, "error": "No existe"})
         except (ValueError, TypeError) as e:
             return self._json(400, {"ok": False, "error": str(e)})
+        except OSError as e:
+            return self._json(503, {"ok": False, "error": f"No se pudo abrir el juego: {e}"})
 
     def _api(self, path, data, query):
         if path == "/api/info":
@@ -902,6 +918,7 @@ class Handler(BaseHTTPRequestHandler):
                     and data.get("cmd") in ("key", "mouse", "back"):
                 return self._json(200, {"ok": True, "message": "Listo"})  # solo despierta la tele
             if path == "/api/open":
+                native.runner.stop()
                 target = data.get("url") or data.get("text") or data.get("target") or ""
                 if target in APP_COMMANDS:
                     return self._json(200, {"ok": True, "message": run_command(
