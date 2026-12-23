@@ -32,12 +32,14 @@
       background: '#000', display: 'block', cursor: 'none', 'z-index': '2147483646', overflow: 'hidden' });
     box.id = 'tv-casera-saver';
     box.setAttribute('popover', 'manual');
+    // Aislado, para que los estilos de la página no muevan la foto ni la hora
+    const inside = s.inside = box.attachShadow({ mode: 'open' });
     const text = s.text = css(document.createElement('div'), { position: 'absolute', color: '#b9bcc6', 'white-space': 'nowrap', 'z-index': '2' });
     const credit = s.credit = css(document.createElement('div'), { position: 'absolute', right: '3vh', bottom: '2vh', 'z-index': '2',
       color: '#fffc', font: '400 1.7vh/1.3 ' + font, 'text-shadow': '0 0 1vh #000, 0 0 .4vh #000' });
     const time = css(document.createElement('div'), { font: '600 20vh/1 ' + font, 'font-variant-numeric': 'tabular-nums' });
     const date = css(document.createElement('div'), { font: '400 3vh/1.3 ' + font, color: '#7d818e', 'margin-top': '2vh' });
-    text.append(time, date); box.append(text, credit);
+    text.append(time, date); inside.append(text, credit);
     const zone = o.timezone ? { timeZone: o.timezone } : {};
     let minute = null;
     const tick = s.tick = force => {
@@ -90,7 +92,7 @@
       }
       img.close();
       const old = s.photo, first = !old;
-      s.photo = c; box.append(c);
+      s.photo = c; s.inside.append(c);
       s.credit.textContent = o.photo.credit;
       if (first) s.style(true);
       c.animate([{ opacity: 0 }, { opacity: 1 }], 1200).onfinish = () => old?.remove();
