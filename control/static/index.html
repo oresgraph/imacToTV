@@ -83,6 +83,8 @@
   dialog h2 { font-size:19px; } dialog p { color:#c8ccd8; margin:6px 0 14px; font-size:15px; }
   dialog .row { margin-top:12px; }
   #pin { text-align:center; font-size:26px; letter-spacing:.3em; }
+  .lang { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
+  .lang select { font:inherit; color:inherit; background:var(--btn); border:0; border-radius:14px; height:48px; padding:0 14px; }
   #toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translate(-50%,-90px); max-width:calc(100vw - 32px); background:#f3f4f7; color:#0b0c11; padding:12px 18px; border-radius:22px; font-size:15px; font-weight:600; transition:transform .2s; pointer-events:none; z-index:9; }
   #toast.show { transform:translate(-50%,0); }
   @media (max-height:620px) { #apps span { display:none; } #app { gap:8px; } }
@@ -112,11 +114,11 @@
 
 <div id="app">
   <header>
-    <div class="now"><div id="title">Conectando…</div><div id="sub">TV Casera</div></div>
+    <div class="now"><div id="title" data-dyn>Conectando…</div><div id="sub" data-dyn>TV Casera</div></div>
     <button id="settings" aria-label="Ajustes"><svg class="i"><use href="#gear"/></svg></button>
   </header>
   <div id="bar"><i></i></div>
-  <div id="apps" aria-label="Aplicaciones"></div>
+  <nav aria-label="Aplicaciones"><div id="apps" data-dyn></div></nav>
 
   <main>
     <section class="view on" id="v-control">
@@ -162,7 +164,7 @@
       <div class="help"><h2>YouTube</h2><p>En la app, toca el icono de cast y elige <b>TV Casera</b>.</p></div>
       <div class="help"><h2>Netflix, Prime Video, Disney+ y otras</h2>
         <p>En la app, toca Compartir → Copiar enlace, y pégalo arriba.</p>
-        <p>Para hacerlo en un toque, crea en el celular un atajo de compartir «Ver en la TV» que mande el enlace a <code id="endpoint"></code> (pasos en el README).</p></div>
+        <p>Para hacerlo en un toque, crea en el celular un atajo de compartir «Ver en la TV» que mande el enlace a <code id="endpoint" data-dyn></code> (pasos en el README).</p></div>
     </section>
   </main>
 
@@ -173,9 +175,9 @@
       <button data-seek="10" data-hold aria-label="Adelante 10 segundos">10<svg class="i"><use href="#fwd"/></svg></button>
     </div>
     <div class="vol" id="volBox">
-      <button id="muteBtn" aria-label="Silenciar"><svg class="i"><use href="#vol"/></svg></button>
+      <button id="muteBtn" data-dyn aria-label="Silenciar"><svg class="i"><use href="#vol"/></svg></button>
       <input id="volume" type="range" min="0" max="100" value="0" aria-label="Volumen">
-      <output id="volText">–</output>
+      <output id="volText" data-dyn>–</output>
     </div>
   </div>
 
@@ -190,16 +192,18 @@
 <dialog id="pinBox"><form method="dialog" id="pinForm">
   <h2>PIN de la TV</h2><p>Está en la pantalla de inicio de la tele, debajo del código QR.</p>
   <input id="pin" type="text" inputmode="numeric" autocomplete="off" aria-label="PIN">
+  <label class="lang"><span>Idioma</span><select id="lang" data-dyn></select></label>
   <div class="row"><button type="button" id="reload">Recargar la tele</button><button class="pri" type="submit">Guardar</button></div>
 </form></dialog>
-<div id="toast" role="status"></div>
+<div id="toast" data-dyn role="status"></div>
 
+<script src="/i18n.js"></script>
 <script>
 const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s);
 const store = { get:k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set:(k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const icon = (el, id) => el.querySelector('use').setAttribute('href', '#' + id);
 const buzz = () => navigator.vibrate?.(8);
-let pin = store.get('tvPin'), apps = [];
+let pin = store.get('tvPin'), apps = [], shownLang = '';
 
 // El QR de la tele trae el PIN en #pin=…; se guarda y se quita de la dirección
 const qrPin = new URLSearchParams(location.hash.slice(1)).get('pin');
@@ -211,12 +215,12 @@ function askPin() { if ($('#pinBox').open) return; $('#pin').value = pin; $('#pi
 
 async function api(path, body, quiet) {
   try {
-    const r = await fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json', 'X-TV-Pin':pin }, body:JSON.stringify(body || {}) });
-    const j = await r.json().catch(() => ({ ok:false, error:'Respuesta inválida' }));
+    const r = await fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json', 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang }, body:JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({ ok:false, error:t('Respuesta inválida') }));
     if (r.status === 401) { askPin(); return j; }
-    if (!j.ok) toast(j.error || 'Error'); else if (!quiet) toast(j.message || 'Listo');
+    if (!j.ok) toast(j.error || t('Error')); else if (!quiet) toast(j.message || t('Listo'));
     return j;
-  } catch (e) { toast('No hay conexión con la TV'); return { ok:false }; }
+  } catch (e) { toast(t('No hay conexión con la TV')); return { ok:false }; }
 }
 const cmd = (c, extra, quiet = true) => api('/api/cmd', { cmd:c, ...extra }, quiet);
 const soon = () => setTimeout(refresh, 700);
@@ -249,6 +253,7 @@ $('#click').onclick = () => { buzz(); cmd('mouse', { click:1 }); };
 $('#reload').onclick = () => { $('#pinBox').close(); cmd('reload', {}, false); };
 $('#settings').onclick = askPin;
 $('#pinForm').onsubmit = () => { pin = $('#pin').value.trim(); store.set('tvPin', pin); start(); };
+$('#lang').onchange = e => { store.set('tvLang', e.target.value); start(); };
 
 function show(view) {
   all('main > .view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
@@ -258,7 +263,7 @@ function show(view) {
 all('footer button').forEach(b => b.onclick = () => { buzz(); show(b.dataset.view); });
 if (['mouse', 'keys', 'send'].includes(store.get('tvView'))) show(store.get('tvView'));
 
-const typeText = enter => { const t = $('#text').value; if (t || enter) cmd('type', { text:t, enter }).then(j => { if (j.ok) { $('#text').value = ''; toast('Escrito en la TV'); } }); };
+const typeText = enter => { const text = $('#text').value; if (text || enter) cmd('type', { text, enter }).then(j => { if (j.ok) { $('#text').value = ''; toast(t('Escrito en la TV')); } }); };
 $('#typeForm').onsubmit = e => { e.preventDefault(); typeText(true); };
 $('#typeOnly').onclick = () => typeText(false);
 $('#openForm').onsubmit = e => { e.preventDefault(); const v = $('#url').value.trim(); if (v) api('/api/open', { text:v }).then(j => { if (j.ok) { $('#url').value = ''; $('#url').blur(); soon(); } }); };
@@ -272,7 +277,7 @@ function paintVolume(v, muted) {
   $('#volText').textContent = v + ' %';
   $('#volBox').classList.toggle('muted', muted);
   icon($('#muteBtn'), muted ? 'mute' : 'vol');
-  $('#muteBtn').setAttribute('aria-label', muted ? 'Activar el sonido' : 'Silenciar');
+  $('#muteBtn').setAttribute('aria-label', t(muted ? 'Activar el sonido' : 'Silenciar'));
 }
 $('#volume').oninput = async e => {
   volNext = +e.target.value; volTouched = Date.now(); paintVolume(volNext, false);
@@ -320,14 +325,14 @@ $('#muteBtn').onclick = () => { buzz(); cmd('volume', { action:'mute' }).then(()
 const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 async function refresh() {
   try {
-    const r = await fetch('/api/status', { headers:{ 'X-TV-Pin':pin } });
-    if (r.status === 401) { $('#title').textContent = 'Falta el PIN'; $('#sub').textContent = 'Toca el botón de ajustes'; return false; }
+    const r = await fetch('/api/status', { headers:{ 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang } });
+    if (r.status === 401) { $('#title').textContent = t('Falta el PIN'); $('#sub').textContent = t('Toca el botón de ajustes'); return false; }
     const j = await r.json();
-    if (!j.ok) { $('#title').textContent = 'La tele está arrancando'; $('#sub').textContent = j.error || ''; return true; }
+    if (!j.ok) { $('#title').textContent = t('La tele está arrancando'); $('#sub').textContent = j.error || ''; return true; }
     const app = apps.find(a => a.id === j.app), m = j.media;
-    const name = j.app === 'home' ? 'Pantalla de inicio' : app?.name || 'TV Casera';
+    const name = j.app === 'home' ? t('Pantalla de inicio') : app ? t(app.name) : 'TV Casera';
     $('#title').textContent = j.app === 'home' ? name : (j.title || '').replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, '') || name;
-    $('#sub').textContent = (j.app === 'home' ? 'Elige qué ver' : name) + (m ? ' · ' + clock(m.time) + (m.duration ? ' de ' + clock(m.duration) : '') : '');
+    $('#sub').textContent = (j.app === 'home' ? t('Elige qué ver') : name) + (m ? ' · ' + (m.duration ? t('{a} de {b}', { a:clock(m.time), b:clock(m.duration) }) : clock(m.time)) : '');
     $('#bar').style.visibility = m?.duration ? 'visible' : 'hidden';
     $('#bar i').style.width = m?.duration ? 100 * m.time / m.duration + '%' : 0;
     icon($('#playpause'), m && !m.paused ? 'pause' : 'play');
@@ -335,26 +340,36 @@ async function refresh() {
     all('#apps button').forEach(b => b.classList.toggle('on', b.dataset.id === j.app));
     if (Date.now() - volTouched > 2000) paintVolume(j.volume, j.muted);
     return true;
-  } catch (e) { $('#title').textContent = 'Sin conexión con la TV'; $('#sub').textContent = 'Revisa que estés en el Wi-Fi de casa'; return true; }
+  } catch (e) { $('#title').textContent = t('Sin conexión con la TV'); $('#sub').textContent = t('Revisa que estés en el Wi-Fi de casa'); return true; }
 }
 
 async function start() {
-  if (!apps.length) try {
-    apps = await (await fetch('/api/apps')).json();
-    $('#apps').replaceChildren(...apps.map(a => {
-      const b = document.createElement('button'), mark = document.createElement('b'), name = document.createElement('span');
-      b.dataset.id = a.id; b.style.setProperty('--a', a.colors[0]); b.style.setProperty('--b', a.colors[1]);
-      if (a.mark === 'cast') mark.innerHTML = '<svg class="i"><use href="#send"/></svg>'; else mark.textContent = a.mark;
-      if (a.mark.length > 4) mark.style.fontSize = '16px';
-      name.textContent = a.name; b.append(mark, name);
-      b.onclick = () => { buzz(); api('/api/open', { target:a.id }, !a.cmd).then(soon); };
-      return b;
-    }));
+  try {
+    if (!apps.length) {
+      const { languages } = await (await fetch('/api/info')).json();
+      $('#lang').replaceChildren(...Object.entries(languages).map(([k, v]) => new Option(v, k)));
+      apps = await (await fetch('/api/apps')).json();
+    }
+    // El idioma elegido a mano o, si no, el del celular
+    await setLang(pickLang([store.get('tvLang'), ...navigator.languages], [...$('#lang').options].map(o => o.value)));
+    $('#lang').value = i18n.lang;
+    if (shownLang !== i18n.lang) {
+      shownLang = i18n.lang;
+      $('#apps').replaceChildren(...apps.map(a => {
+        const b = document.createElement('button'), mark = document.createElement('b'), name = document.createElement('span');
+        b.dataset.id = a.id; b.style.setProperty('--a', a.colors[0]); b.style.setProperty('--b', a.colors[1]);
+        if (a.mark === 'cast') mark.innerHTML = '<svg class="i"><use href="#send"/></svg>'; else mark.textContent = a.mark;
+        if (a.mark.length > 4) mark.style.fontSize = '16px';
+        name.textContent = t(a.name); b.append(mark, name);
+        b.onclick = () => { buzz(); api('/api/open', { target:a.id }, !a.cmd).then(soon); };
+        return b;
+      }));
+    }
   } catch (e) {}
   if (await refresh() === false) return askPin();
-  // La tele usa la hora del país donde está este celular
+  // La tele usa el idioma de este celular y la hora del país donde está
   const f = Intl.DateTimeFormat(undefined, { hour:'numeric' }).resolvedOptions();
-  api('/api/region', { timezone:f.timeZone, hour12:!!f.hour12 }, true);
+  api('/api/region', { timezone:f.timeZone, hour12:!!f.hour12, lang:i18n.lang }, true);
 }
 start();
 setInterval(() => { if (!document.hidden) refresh(); }, 3000);

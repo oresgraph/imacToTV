@@ -1,165 +1,178 @@
-# TV Casera — iMac 2012 como Smart TV + servidor interno
+# TV Casera — turn an old iMac into a Smart TV + home server
 
-La iMac arranca directo en una pantalla de inicio tipo Smart TV (YouTube, Netflix,
-YouTube TV y "Mis videos"). Se controla desde cualquier celular de la misma red. Al
-mismo tiempo funciona como servidor interno con Docker y SSH.
+**English** · [Español](README.es.md)
+
+TV Casera ("homemade TV") boots an old iMac straight into a Smart TV home screen: YouTube, Netflix,
+Prime Video, Disney+, your own videos and more. You control it from any phone on the same network, and
+the same machine doubles as a home server with Docker and SSH. Built and tested on a late‑2012 iMac.
 
 ```
- Celular ──WiFi──▶ http://IMAC:8080  (control remoto web)
-                        │
-                        ▼
+ Phone ──WiFi──▶ http://IMAC:8080  (web remote)
+                       │
+                       ▼
    iMac · Ubuntu Server 24.04
-   ├─ Sesión "tv": Openbox + Google Chrome en modo kiosco (Netflix/YouTube con sesión guardada)
-   ├─ control/server.py: abre enlaces, play/pausa, volumen, flechas, ratón y teclado
-   └─ Docker: Jellyfin (tus videos), Portainer y lo que agregues
+   ├─ "tv" session: Openbox + Google Chrome in kiosk mode (stays signed in to your apps)
+   ├─ control/server.py: opens links, play/pause, volume, arrows, mouse and keyboard
+   └─ Docker: Jellyfin (your videos), Portainer and whatever you add
 ```
 
-## 1. Qué necesitas
+- **Phone remote** with D‑pad, touchpad, keyboard, volume and what's playing. Nothing to install.
+- **QR code** on the TV: scan it and the remote opens with the PIN already filled in.
+- **YouTube cast icon** works: the iMac shows up as *TV Casera*.
+- **English, Spanish and Portuguese**, following your phone's language.
+- The clock follows your phone's time zone. No location service involved.
 
-- La iMac 2012, un USB de 8 GB o más y, mejor, un **cable Ethernet**. El Wi‑Fi Broadcom de la iMac necesita un driver extra.
-- Un teclado y un ratón USB, solo para la instalación y el primer inicio de sesión.
+> The installer's messages and the code comments are in Spanish.
 
-## 2. Instalar Ubuntu Server 24.04 LTS
+## 1. What you need
 
-1. Descarga *Ubuntu Server 24.04 LTS* y grábalo en el USB con balenaEtcher.
-2. Con la iMac apagada, conecta el USB, enciéndela y **mantén presionada la tecla Option (⌥)**. Elige "EFI Boot".
-3. Instala con estas opciones:
-   - Borra todo el disco.
-   - Ponle a la máquina un nombre como `tvcasera`.
-   - Crea tu usuario administrador (por ejemplo `admin`).
-   - Marca **Install OpenSSH server**.
-4. Reinicia y saca el USB.
+- The iMac, a USB stick of 8 GB or more and, ideally, an **Ethernet cable**. The iMac's Broadcom Wi‑Fi needs an extra driver.
+- A USB keyboard and mouse, only for installing and signing in the first time.
 
-> Consejo: en el router, reserva una IP fija para la iMac para que la dirección del control no cambie.
+## 2. Install Ubuntu Server 24.04 LTS
 
-## 3. Instalar TV Casera
+1. Download *Ubuntu Server 24.04 LTS* and write it to the USB stick with balenaEtcher.
+2. With the iMac off, plug in the USB stick, turn it on and **hold the Option (⌥) key**. Choose "EFI Boot".
+3. Install with these options:
+   - Erase the whole disk.
+   - Give the machine a name such as `tvcasera`.
+   - Create your admin user (for example `admin`). Don't call it `tv`: the TV session uses that name.
+   - Check **Install OpenSSH server**.
+4. Restart and remove the USB stick.
 
-Desde otra computadora, copia la carpeta y entra por SSH:
+> Tip: reserve a fixed IP for the iMac in your router so the remote's address doesn't change.
+
+## 3. Install TV Casera
+
+On the iMac, or over SSH from another computer:
 
 ```bash
-scp -r tv-casera admin@IP_DE_LA_IMAC:~
-ssh admin@IP_DE_LA_IMAC
-cd ~/tv-casera
-sudo ./install.sh            # opciones: WITH_NVIDIA=1, WITH_DOCKER=0, TV_PIN=1234
+git clone https://github.com/oresgraph/imacToTV.git tv-casera
+cd tv-casera
+sudo ./install.sh            # options: WITH_NVIDIA=1, WITH_DOCKER=0, TV_PIN=1234
 sudo reboot
 ```
 
-Al reiniciar, la iMac entra sola en la pantalla de la tele. Esa pantalla muestra un código QR, la dirección del control y el PIN.
+After the restart, the iMac goes straight to the TV home screen, which shows a QR code, the remote's address and the PIN.
 
-## 4. Primer uso: iniciar sesión en YouTube y Netflix
+## 4. First use: sign in to your apps
 
-Con el teclado y el ratón USB, entra en cada mosaico e inicia sesión una sola vez. Chrome guarda la sesión en un perfil propio (`/home/tv/.config/tv-chrome`).
-Para Netflix, crea o elige el perfil desde la iMac.
+With the USB keyboard and mouse, open each tile and sign in once. Chrome keeps the session in its own
+profile (`/home/tv/.config/tv-chrome`).
 
-> También puedes escribir desde el celular ("Escribir en la TV"), pero esa conexión no
-> va cifrada: para las **contraseñas usa el teclado físico**.
+> You can also type from the phone (**Keyboard** tab), but that connection isn't encrypted: use the
+> **physical keyboard for passwords**.
 
-## 5. Control desde el celular
+## 5. The phone remote
 
-Escanea el **QR** de la pantalla de inicio con la cámara del celular: abre el control con el PIN ya puesto.
-También puedes abrir `http://IP_DE_LA_IMAC:8080` (o `http://tvcasera.local:8080`) y escribir el PIN.
-Al cambiar el volumen, la tele muestra el porcentaje encima de lo que se esté viendo.
-Después, en el navegador elige **"Agregar a pantalla de inicio"** para tenerlo como una app.
+Scan the **QR code** on the home screen with your phone's camera. You can also open
+`http://IMAC_IP:8080` (or `http://tvcasera.local:8080`) and enter the PIN. Then choose
+**"Add to Home Screen"** in the browser to use it like an app.
 
-| Pestaña | Para qué |
+| Tab | What it's for |
 |---|---|
-| Control | Flechas, OK, Atrás, Inicio y pantalla completa. Mantén presionada una flecha para repetirla |
-| Puntero | Mover el ratón y hacer clic. Desplaza la página con la tira derecha o con dos dedos |
-| Teclado | Escribir búsquedas |
-| Enviar | Pegar un enlace de cualquier app para verlo en la tele |
+| Control | Arrows, OK, Back, Home and full screen. Hold an arrow to repeat it |
+| Pointer | Move the mouse and click. Scroll with the strip on the right or with two fingers |
+| Keyboard | Type searches |
+| Send | Paste a link from any app to watch it on the TV |
 
-Siempre a mano: qué se está viendo, las apps, pausa, ±10 segundos y el volumen.
+Always at hand: what's playing, your apps, play/pause, ±10 seconds and volume. When you change the
+volume, the TV shows the percentage on top of whatever is on screen.
 
-**Hora:** la tele usa la zona horaria del último celular que abrió el control. Si te mudas o viajas,
-basta con abrirlo allí. No se consulta ningún servicio de ubicación.
+**Time:** the TV uses the time zone of the last phone that opened the remote. If you travel or move, just open it there.
 
-### Agregar o quitar apps
+**Language:** the remote uses your phone's language and the TV follows it. You can change it with the
+settings button. To add another one, copy `control/locales/en.json` to `xx.json` (for example `fr.json`),
+change `_name` and translate the text on the right. Anything missing shows in Spanish.
 
-Edita `control/apps.json`: el orden de la lista es el de la tele y el del control. Cada app lleva
-`id`, `name`, `mark` (texto corto del mosaico), `colors`, `about` y `url`. Cada servicio necesita su propia
-suscripción, y alguno puede no reproducir en Linux o no estar disponible en tu país.
+### Add or remove apps
 
-### Compartir directo desde Netflix, Prime Video, Disney+ y otras
+Edit `control/apps.json`: the order of the list is the order on the TV and on the remote. Each app has
+`id`, `name`, `mark` (short text on the tile), `colors`, `about` and `url`. Each service needs its own
+subscription, and some may not play on Linux or may not be available in your country.
 
-**iPhone (Atajos):**
-1. Atajos → **+** → Detalles del atajo → activa **Mostrar en hoja para compartir** (tipos: URL y texto).
-2. Agrega la acción **Obtener contenido de URL**:
-   - URL: `http://IP_DE_LA_IMAC:8080/api/open`
-   - Método: `POST`
-   - Encabezado: `X-TV-Pin` = tu PIN
-   - Cuerpo: JSON, clave `text` = *Entrada del atajo*
-3. Ponle de nombre "Ver en la TV". En YouTube o Netflix: Compartir → Ver en la TV.
+### YouTube cast icon
 
-**Android:** instala **HTTP Shortcuts** (gratis), crea un atajo `POST` a la misma URL con el
-encabezado `X-TV-Pin` y cuerpo JSON `{"text": "{{texto compartido}}"}`, y activa "recibir
-contenido compartido". Aparecerá en el menú Compartir.
+In the YouTube app, with the phone on the same Wi‑Fi, tap the **cast** icon and choose **TV Casera**.
+The iMac announces itself with the DIAL protocol (`control/dial.py`, UDP 1900) and opens YouTube in TV
+mode. There's no PIN for this: anyone on your network can send YouTube videos.
 
-El servidor saca el enlace del texto compartido, así que sirve también el texto de Netflix que dice "Mira … en Netflix: https://…".
+If it doesn't show up, check that the phone isn't on a guest network or a VPN and, on iPhone, turn on
+Settings → YouTube → **Local Network**. You can also link with a code: open the **Send to TV** tile and,
+in the phone app, go to Settings → Watch on TV → **Enter TV code**.
 
-### Icono de cast de YouTube
+The cast icon in Netflix, Prime Video, Disney+ and others only accepts devices certified by Google, so the
+iMac doesn't appear there. Use one of these instead:
 
-En la app de YouTube del celular, conectado al mismo Wi‑Fi, toca el icono de **cast** y elige
-**TV Casera**. La iMac se anuncia en la red con el protocolo DIAL (`control/dial.py`, UDP 1900) y abre
-YouTube en modo TV. No pide PIN: cualquiera conectado a tu red puede mandar videos de YouTube.
-El icono de cast de Netflix, Prime Video, Disney+ y las demás solo acepta equipos certificados por
-Google, así que ahí la iMac no aparece. Para esas usa "Compartir → Ver en la TV" o pega el enlace
-en la pestaña **Enviar**. Los enlaces de títulos de Netflix empiezan a reproducirse directamente.
+### Share from Netflix, Prime Video, Disney+ and others
 
-Si no aparece: revisa que el celular no esté en una red de invitados ni con VPN, y en iPhone
-activa Ajustes → YouTube → **Red local**. Como alternativa, vincula con código (abajo).
+The quick way: Share → Copy link, and paste it in the **Send** tab. To do it in one tap:
 
-### YouTube TV con código (alternativa)
+**iPhone (Shortcuts):**
+1. Shortcuts → **+** → shortcut details → turn on **Show in Share Sheet** (types: URLs and text).
+2. Add the **Get Contents of URL** action:
+   - URL: `http://IMAC_IP:8080/api/open`
+   - Method: `POST`
+   - Header: `X-TV-Pin` = your PIN
+   - Body: JSON, key `text` = *Shortcut Input*
+3. Name it "Watch on TV". Then, in any app: Share → Watch on TV.
 
-El mosaico o botón **YT TV** abre `youtube.com/tv` haciéndose pasar por una Smart TV. En la app de
-YouTube del celular: Configuración → Ver en la TV → **Vincular con código de TV**. Desde ahí
-mandas videos como a un Chromecast. Al abrir otro enlace, Chrome vuelve a su modo normal.
+**Android:** install **HTTP Shortcuts** (free), create a `POST` shortcut to the same URL with the
+`X-TV-Pin` header and a JSON body `{"text": "{{shared text}}"}`, and let it receive shared content.
+It will appear in the Share menu.
 
-## 6. Parte de servidor
+The server finds the link inside the shared text. Netflix title links start playing directly.
+
+## 6. The server side
 
 ```bash
 cd /opt/tv-casera/servidor
-docker compose up -d      # Jellyfin en :8096, Portainer en https://IP:9443
+docker compose up -d      # Jellyfin on :8096, Portainer on https://IP:9443
 ```
 
-- Copia tus películas a `/srv/media`. En la tele aparecen en **Mis videos**.
-- Agrega tus propios servicios en `servidor/docker-compose.yml`.
-- **Memoria:** con 8 GB de RAM, deja 3–4 GB para Chrome. Si la reproducción se traba, para servicios con `docker compose stop`.
-- La iMac nunca se suspende y SSH está siempre activo.
+- Copy your movies to `/srv/media`. They show up on the TV under **My videos**.
+- Add your own services in `servidor/docker-compose.yml`.
+- **Memory:** with 8 GB of RAM, leave 3–4 GB for Chrome. If playback stutters, stop services with `docker compose stop`.
+- The iMac never sleeps and SSH is always on.
 
-### Actualizar después de cambiar el proyecto
+### Update
 
 ```bash
-scp -r tv-casera admin@IP_DE_LA_IMAC:~
-ssh -t admin@IP_DE_LA_IMAC 'sudo bash ~/tv-casera/actualizar.sh'
+cd ~/tv-casera && git pull
+sudo bash actualizar.sh
 ```
 
-## 7. Ajustes y problemas comunes
+## 7. Settings and common problems
 
-| Problema | Solución |
+Settings live in `/home/tv/.config/tv-casera.env`. Restart after changing them.
+
+| Problem | Fix |
 |---|---|
-| Sin Wi‑Fi | `sudo apt install bcmwl-kernel-source` (con cable conectado) y reinicia |
-| Pantalla negra o Chrome se cierra | En `/home/tv/.config/tv-casera.env` pon `TV_CHROME_EXTRA_FLAGS=--disable-gpu` y reinicia |
-| Video entrecortado | Prueba el driver NVIDIA: `sudo WITH_NVIDIA=1 ./install.sh`. Cambiar a SSD también ayuda mucho |
-| Netflix en baja calidad | Es normal: en Linux, Netflix llega a 720p–1080p |
-| Google no deja iniciar sesión | Reintenta; si persiste, inicia sesión en youtube.com desde el mosaico YouTube (no desde YT TV) |
-| Puntero muy grande o muy chico | Cambia `TV_CURSOR_SIZE=` (24, 32, 48, 64 o 96) en `/home/tv/.config/tv-casera.env` y reinicia la tele |
-| Cambiar el PIN | Edita `TV_PIN=` en `/home/tv/.config/tv-casera.env` y reinicia |
-| Ver errores del control | `sudo tail -f /home/tv/.cache/tv-control.log` |
-| Reiniciar solo la tele | `sudo systemctl stop getty@tty1; sleep 5; sudo systemctl start getty@tty1` |
+| No Wi‑Fi | `sudo apt install bcmwl-kernel-source` (with the cable connected) and restart |
+| Black screen or Chrome closes | Set `TV_CHROME_EXTRA_FLAGS=--disable-gpu` |
+| Choppy video | Try the NVIDIA driver: `sudo WITH_NVIDIA=1 ./install.sh`. An SSD also helps a lot |
+| Netflix in low quality | That's normal: on Linux, Netflix reaches 720p–1080p |
+| Google won't let you sign in | Try again; if it persists, sign in at youtube.com from the YouTube tile |
+| Pointer too big or too small | Change `TV_CURSOR_SIZE=` (24, 32, 48, 64 or 96) |
+| Change the PIN | Edit `TV_PIN=` |
+| See the remote's errors | `sudo tail -f /home/tv/.cache/tv-control.log` |
+| Restart only the TV | `sudo systemctl stop getty@tty1; sleep 5; sudo systemctl start getty@tty1` |
 
-## Archivos
+## Files
 
 ```
-install.sh                 instalador (ejecutar con sudo)
-control/server.py          servidor del control remoto (puerto 8080)
-control/apps.json          apps de la tele y del control
-control/dial.py            icono de cast de YouTube (DIAL)
-control/volume-osd.js      volumen en pantalla
-actualizar.sh              instala cambios sin repetir todo el instalador
-control/static/index.html  control para el celular
-control/static/tv.html     pantalla de inicio de la tele
-session/autostart          arranque de la sesión gráfica (Openbox)
-session/kiosk.sh           Chrome en modo kiosco, se relanza si se cierra
-session/run-control.sh     mantiene vivo el servidor de control
-servidor/docker-compose.yml  servicios internos (Jellyfin, Portainer)
+install.sh                   installer (run with sudo)
+actualizar.sh                installs changes without repeating the whole installer
+control/server.py            remote control server (port 8080)
+control/apps.json            apps on the TV and the remote
+control/locales/             translations (English, Portuguese…)
+control/dial.py              YouTube cast icon (DIAL)
+control/volume-osd.js        on-screen volume
+control/static/index.html    phone remote
+control/static/tv.html       TV home screen
+control/static/i18n.js       switches the language of both screens
+session/autostart            starts the graphical session (Openbox)
+session/kiosk.sh             Chrome in kiosk mode, reopens if it closes
+session/run-control.sh       keeps the control server running
+servidor/docker-compose.yml  home services (Jellyfin, Portainer)
 ```

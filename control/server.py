@@ -34,13 +34,19 @@ REGION_FILE = os.environ.get("TV_REGION_FILE",
 
 with open(os.path.join(BASE, "apps.json"), encoding="utf-8") as _f:
     APPS = json.load(_f)  # mosaicos de la tele y del control: se editan en apps.json
+LOCALES = {}  # idioma → {texto en español: traducción}. Agregar uno: locales/xx.json
+for _name in sorted(os.listdir(os.path.join(BASE, "locales"))):
+    if re.fullmatch(r"[a-z]{2}\.json", _name):
+        with open(os.path.join(BASE, "locales", _name), encoding="utf-8") as _f:
+            LOCALES[_name[:2]] = json.load(_f)
+LANGUAGES = {"es": "Español", **{k: v.get("_name", k) for k, v in LOCALES.items()}}
 SHORTCUTS = {"home": HOME, **{a["id"]: a["url"] for a in APPS if "url" in a}}
 APP_COMMANDS = {a["id"]: a["cmd"] for a in APPS if "cmd" in a}
 # Agente de usuario de una Smart TV, para que youtube.com/tv acepte el navegador.
 TV_UA = ("Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36 "
          "(KHTML, like Gecko) 76.0.3809.146/6.0 TV Safari/537.36")
 URL_RE = re.compile(r"https?://[^\s<>\"']+")
-STATIC_FILES = {"index.html": "text/html", "tv.html": "text/html", "icon.svg": "image/svg+xml"}
+STATIC_FILES = {"i18n.js": "text/javascript", "index.html": "text/html", "tv.html": "text/html", "icon.svg": "image/svg+xml"}
 
 
 # ---------------------------------------------------------------- Chrome (CDP)
@@ -357,6 +363,18 @@ def status():
     return out
 
 
+def translate(text, lang):
+    """Traduce un mensaje del servidor. Prueba también 'Volumen {n} %' y 'Aviso: detalle'."""
+    table = LOCALES.get(lang, {})
+    if text in table:
+        return table[text]
+    number = re.search(r"\d+", text)
+    if number and (key := text.replace(number.group(), "{n}", 1)) in table:
+        return table[key].replace("{n}", number.group())
+    head, sep, detail = text.partition(": ")
+    return table.get(head, head) + sep + detail
+
+
 # ------------------------------------------------------- hora del país donde está
 def load_region():
     try:
@@ -368,8 +386,8 @@ def load_region():
 
 
 def save_region(data):
-    """El celular manda su zona horaria, que cambia sola al viajar. Así la tele muestra
-    la hora local sin consultar ningún servicio de ubicación."""
+    """El celular manda su idioma y su zona horaria, que cambia sola al viajar. Así la tele
+    muestra la hora local sin consultar ningún servicio de ubicación."""
     zone = str(data.get("timezone", ""))
     try:
         if not re.fullmatch(r"[A-Za-z0-9_+\-]+(/[A-Za-z0-9_+\-]+){0,2}", zone):
@@ -378,6 +396,8 @@ def save_region(data):
     except (ValueError, OSError, zoneinfo.ZoneInfoNotFoundError):
         raise ValueError("Zona horaria desconocida") from None
     new = {"timezone": zone, "hour12": bool(data.get("hour12"))}
+    if data.get("lang") in LANGUAGES:
+        new["lang"] = data["lang"]
     if new != load_region():
         os.makedirs(os.path.dirname(REGION_FILE), exist_ok=True)
         with open(REGION_FILE + ".tmp", "w", encoding="utf-8") as f:
@@ -477,7 +497,16 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass  # el celular o la página cerró la conexión antes de tiempo
 
+    def _lang(self):
+        wanted = self.headers.get("X-TV-Lang") or self.headers.get("Accept-Language") or ""
+        found = (part.strip()[:2].lower() for part in wanted.split(","))
+        return next((lang for lang in found if lang in LANGUAGES), "es")
+
     def _json(self, code, obj):
+        if isinstance(obj, dict):
+            for key in ("message", "error"):
+                if key in obj:
+                    obj[key] = translate(obj[key], self._lang())
         self._send(code, json.dumps(obj, ensure_ascii=False), "application/json")
 
     def _body(self):
@@ -536,7 +565,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _api(self, path, data, query):
         if path == "/api/info":
-            info = {"ok": True, "ip": lan_ip(), "port": PORT,
+            info = {"ok": True, "ip": lan_ip(), "port": PORT, "languages": LANGUAGES,
                     "pin_required": bool(PIN) and not self._is_local()}
             if self._is_local():  # solo la pantalla de la propia iMac ve el PIN
                 info["pin"] = PIN
@@ -577,6 +606,8 @@ class Handler(BaseHTTPRequestHandler):
             data = {k: v[0] for k, v in query.items()}
             return self._api(u.path, data, query)
         name = {"/": "index.html", "/tv": "tv.html"}.get(u.path, u.path.lstrip("/"))
+        if (m := re.fullmatch(r"locales/([a-z]{2})\.json", name)) and m.group(1) in LOCALES:
+            return self._json(200, LOCALES[m.group(1)])
         if name in STATIC_FILES:
             with open(os.path.join(STATIC, name), "rb") as f:
                 return self._send(200, f.read(), STATIC_FILES[name])

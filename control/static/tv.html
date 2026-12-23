@@ -52,20 +52,21 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8.5 21h7"/><path d="M10.5 8v5l4-2.5z" fill="#fff"/></svg>
       TV Casera
     </div>
-    <div class="when"><div id="clock"></div><div id="date"></div></div>
+    <div class="when"><div id="clock" data-dyn></div><div id="date" data-dyn></div></div>
   </header>
 
-  <section class="hero"><h1 id="name"></h1><p id="about"></p></section>
+  <section class="hero"><h1 id="name" data-dyn></h1><p id="about" data-dyn></p></section>
 
   <aside class="phone">
     <div id="qr"></div>
     <h2>Escanea para controlar</h2>
-    <div id="addr">Buscando la red…</div>
-    <div id="pin"></div>
+    <div id="addr" data-dyn></div>
+    <div id="pin" data-dyn></div>
   </aside>
 
-  <nav></nav>
+  <nav data-dyn></nav>
 </main>
+<script src="/i18n.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const nav = document.querySelector('nav'), glows = [...document.querySelectorAll('.glow')];
@@ -74,39 +75,39 @@ let apps = [], tiles = [], glow = 0;
 
 function select(i) {
   const a = apps[i];
-  $('name').textContent = a.name;
-  $('about').textContent = a.about || '';
+  $('name').textContent = t(a.name);
+  $('about').textContent = a.about ? t(a.about) : '';
   glow = 1 - glow;
   glows[glow].style.setProperty('--a', a.colors[0]);
   glows[glow].style.setProperty('--b', a.colors[1]);
   glows.forEach((g, n) => g.classList.toggle('on', n === glow));
   // Desplaza solo lo necesario para ver la tarjeta entera y un poco de la siguiente
-  const t = tiles[i], edge = innerHeight * .2;
-  const left = t.offsetLeft - edge, right = t.offsetLeft + t.offsetWidth + edge;
+  const tile = tiles[i], edge = innerHeight * .2;
+  const left = tile.offsetLeft - edge, right = tile.offsetLeft + tile.offsetWidth + edge;
   if (left < nav.scrollLeft) nav.scrollTo({ left, behavior:'smooth' });
   else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollTo({ left:right - nav.clientWidth, behavior:'smooth' });
   sessionStorage.setItem('tile', i);
 }
 function build() {
+  nav.replaceChildren();
   apps.forEach((a, i) => {
-    const t = document.createElement(a.url ? 'a' : 'button');
-    t.className = 'tile';
-    if (a.url) t.href = a.url;
-    else t.onclick = () => fetch('/api/cmd', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ cmd:a.cmd }) });
-    t.style.setProperty('--a', a.colors[0]); t.style.setProperty('--b', a.colors[1]);
+    const tile = document.createElement(a.url ? 'a' : 'button');
+    tile.className = 'tile';
+    if (a.url) tile.href = a.url;
+    else tile.onclick = () => fetch('/api/cmd', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ cmd:a.cmd }) });
+    tile.style.setProperty('--a', a.colors[0]); tile.style.setProperty('--b', a.colors[1]);
     const mark = document.createElement('span'); mark.className = 'mark';
     if (a.mark === 'cast') mark.innerHTML = CAST; else mark.textContent = a.mark;
-    const name = document.createElement('span'); name.textContent = a.name;
-    t.append(mark, name);
-    t.onfocus = () => select(i);
-    t.onmousemove = () => { if (document.activeElement !== t) t.focus({ preventScroll:true }); };
-    nav.append(t);
+    const name = document.createElement('span'); name.textContent = t(a.name);
+    tile.append(mark, name);
+    tile.onfocus = () => select(i);
+    tile.onmousemove = () => { if (document.activeElement !== tile) tile.focus({ preventScroll:true }); };
+    nav.append(tile);
   });
   tiles = [...nav.children];
   focusSaved();
 }
 const focusSaved = () => (tiles[+sessionStorage.getItem('tile')] || tiles[0])?.focus({ preventScroll:true });
-fetch('/api/apps').then(r => r.json()).then(list => { apps = list; build(); });
 addEventListener('pageshow', focusSaved);
 nav.addEventListener('wheel', e => { nav.scrollLeft += e.deltaY || e.deltaX; });
 document.addEventListener('keydown', e => {
@@ -120,11 +121,11 @@ document.addEventListener('keydown', e => {
 let region = {};  // zona horaria del último celular que abrió el control
 function tick() {
   const d = new Date(), zone = region.timezone ? { timeZone:region.timezone } : {};
-  const parts = new Intl.DateTimeFormat('es', { ...zone, hour:'numeric', minute:'2-digit', hour12:region.hour12 ?? true }).formatToParts(d);
+  const parts = new Intl.DateTimeFormat(i18n.lang, { ...zone, hour:'numeric', minute:'2-digit', hour12:region.hour12 ?? true }).formatToParts(d);
   const get = t => parts.find(p => p.type === t)?.value || '';
   const small = document.createElement('small'); small.textContent = get('dayPeriod');
   $('clock').replaceChildren(get('hour') + ':' + get('minute'), small);
-  $('date').textContent = d.toLocaleDateString('es', { ...zone, weekday:'long', day:'numeric', month:'long' });
+  $('date').textContent = d.toLocaleDateString(i18n.lang, { ...zone, weekday:'long', day:'numeric', month:'long' });
 }
 tick(); setInterval(tick, 5000);
 
@@ -180,8 +181,15 @@ let shown = '';
 async function info() {
   try {
     const j = await (await fetch('/api/info')).json();
-    region = j; tick();
-    if (j.ip === '127.0.0.1') { $('addr').textContent = 'Sin conexión a la red'; $('qr').textContent = ''; shown = ''; return; }
+    region = j;
+    // Idioma del último celular que abrió el control
+    const changed = await setLang(pickLang([j.lang, ...navigator.languages], Object.keys(j.languages)));
+    if (!apps.length || changed) {
+      if (!apps.length) apps = await (await fetch('/api/apps')).json();
+      build();
+    }
+    tick();
+    if (j.ip === '127.0.0.1') { $('addr').textContent = t('Sin conexión a la red'); $('qr').textContent = ''; shown = ''; return; }
     const base = `http://${j.ip}:${j.port}`, link = base + '/' + (j.pin ? '#pin=' + encodeURIComponent(j.pin) : '');
     if (link === shown) return;
     shown = link;
@@ -191,7 +199,7 @@ async function info() {
     $('qr').innerHTML = qrSvg(link);
   } catch (e) { console.error(e); }
 }
-info(); setInterval(info, 30000);
+info(); setInterval(info, 10000);
 </script>
 </body>
 </html>
