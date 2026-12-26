@@ -474,16 +474,16 @@ class ScreenSaver:
                 "hour12": region.get("hour12", True)}
         if cfg:
             opts.update(clock=cfg["saver_clock"], photos=cfg["saver_source"] != "black",
-                        facts=self._facts(opts["lang"]) if cfg["saver_info"] and cfg["saver_clock"] else [])
+                        facts=self._facts() if cfg["saver_info"] and cfg["saver_clock"] else [])
         if photo:
             opts["photo"] = {"data": base64.b64encode(photo[0]).decode(), "credit": photo[1]}
         return [v for v in on_every_page(f"({self.js})({json.dumps(opts)})") if v and v["visible"]]
 
-    def _facts(self, lang):
+    def _facts(self):
         if time.monotonic() >= self.next_facts:
             self.next_facts = time.monotonic() + 10
             try:
-                self.facts = system.facts(lambda text: translate(text, lang), comma=lang != "en")
+                self.facts = system.facts()
             except Exception as e:  # un dato que falle no debe dejar la tele sin protector
                 print(f"Datos del protector: {e}", flush=True)
                 self.facts = []

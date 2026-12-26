@@ -2,7 +2,6 @@
 import glob
 import os
 import shutil
-import socket
 import threading
 import time
 import urllib.request
@@ -53,8 +52,7 @@ def info():
             "temperature": temperature(), "network": network(), "speed": speed.public()}
 
 
-SERVICES = (("Jellyfin", 8096), ("Portainer", 9443))
-_cpu, _seen = None, set()
+_cpu, _most = None, 0
 
 
 def _cpu_use():
@@ -68,49 +66,41 @@ def _cpu_use():
     return max(0, min(100, round(100 - 100 * idle / (sum(now) - sum(old)))))
 
 
-def _services():
-    """Los que responden, y los que respondían y dejaron de hacerlo."""
-    up, down = [], []
-    for name, port in SERVICES:
-        try:
-            socket.create_connection(("127.0.0.1", port), timeout=1).close()
-            _seen.add(name)
-            up.append(name)
-        except OSError:
-            if name in _seen:
-                down.append(name)
-    return up, down
+_cpu_use()  # punto de partida
 
 
-def facts(t, comma=True):
-    """Datos cortos para el protector: [[nombre, valor]]. `t` traduce."""
-    def num(v, digits=0):
-        text = f"{v:.{digits}f}"
-        return text.replace(".", ",") if comma else text
+def _containers():
+    """Contenedores de Docker en marcha, y cuántos llegó a haber desde que arrancó el control.
+    Se cuentan en el sistema: así la sesión de la tele no necesita permisos sobre Docker."""
+    global _most
+    now = len(glob.glob("/sys/fs/cgroup/system.slice/docker-*.scope"))
+    _most = max(_most, now)
+    return now, _most
 
-    s, cpu, (up, down) = info(), _cpu_use(), _services()
-    net, out = s["speed"], []
-    if s["temperature"]:
-        out.append([t("Temperatura"), f"{s['temperature']} °C"])
+
+def facts():
+    """Datos para el protector, en grupos que se turnan con la hora."""
+    def item(value, unit="", icon=None, label=None, warn=False):
+        return {"value": str(value), "unit": unit, "icon": icon, "label": label, "warn": warn}
+
+    s, cpu, (running, total) = info(), _cpu_use(), _containers()
+    first, second = [], []
     if cpu is not None:
-        out.append([t("Procesador"), f"{cpu} %"])
+        first.append(item(cpu, "%", label="CPU"))
     if s["memory_used"]:
-        out.append([t("Memoria"), t("{a} de {b} GB").format(
-            a=num(s["memory_used"] / 2 ** 30, 1), b=num(s["memory_total"] / 2 ** 30, 1))])
-    out.append([t("Disco"), t("{a} GB libres").format(a=num(s["disk_free"] / 1e9))])
-    if not s["network"]:
-        out.append([t("Internet"), t("Sin conexión")])
-    elif net["down"]:
-        out.append([t("Internet"), f"↓ {num(net['down'])}  ↑ {num(net['up'])} Mbps"])
-    if down:
-        out.append([t("Sin respuesta"), ", ".join(down)])
-    if up:
-        out.append([t("En marcha"), ", ".join(up)])
-    minutes = int(float((_read("/proc/uptime") or "0").split()[0]) // 60)
-    if minutes:
-        n, unit = (minutes, "min") if minutes < 60 else (minutes // 60, "h") if minutes < 2880 else (minutes // 1440, t("días"))
-        out.append([t("Encendida hace"), f"{n} {unit}"])
-    return out
+        used = round(100 * s["memory_used"] / s["memory_total"])
+        first.append(item(used, "%", label="RAM", warn=used >= 90))
+    if s["temperature"]:
+        first.append(item(s["temperature"], "°C", icon="temp", warn=s["temperature"] >= 90))
+    disk = shutil.disk_usage("/")
+    used = round(100 * disk.used / (disk.used + disk.free))  # sin lo reservado, como hace df
+    second.append(item(used, "%", icon="disk", warn=used >= 90))
+    if total:
+        second.append(item(f"{running}/{total}", icon="docker", warn=running < total))
+    if s["speed"]["down"]:
+        second.append(item(round(s["speed"]["down"]), icon="down"))
+        second.append(item(round(s["speed"]["up"]), "Mbps", icon="up"))
+    return [group for group in (first, second) if group]
 
 
 class Speed:

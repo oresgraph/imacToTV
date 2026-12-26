@@ -86,7 +86,7 @@ La **Configuración** (el botón de los deslizadores) se guarda en la iMac y se 
   cualquier botón lo cancela.
 - **Protector de pantalla:** cuándo aparece (10 minutos al principio) y con qué fondo: negro, fotos libres de
   internet, tus fotos o una mezcla. Nunca aparece mientras se reproduce algo.
-  Junto a la hora se turnan datos de la iMac: temperatura, memoria, disco, internet y servicios.
+  La hora se alterna con datos de la iMac: procesador, memoria, temperatura, disco, Docker e internet.
 - **Mis fotos:** se suben desde el celular. Se guardan solo en la iMac, más pequeñas y sin su ubicación.
   Si una sale acostada, gírala con el botón de su esquina izquierda.
   Quien esté en tu red y tenga el PIN puede verlas.
