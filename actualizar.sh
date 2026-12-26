@@ -50,7 +50,12 @@ install -m 440 "$DEST/session/apagar.sudoers" /etc/sudoers.d/tv-casera
 # No esperar 2 minutos al arrancar si falta el cable de red
 install -D -m 644 "$DEST/session/esperar-red.conf" \
   /etc/systemd/system/systemd-networkd-wait-online.service.d/20-tv-casera.conf
+
+# Vigilante del Wi-Fi: lo reconecta si se cuelga
+install -m 644 "$DEST/session/tv-casera-wifi.service" /etc/systemd/system/tv-casera-wifi.service
 systemctl daemon-reload
+systemctl enable -q tv-casera-wifi
+systemctl restart tv-casera-wifi
 
 # Cierra Chrome con calma, para que guarde las sesiones iniciadas, y reinicia la tele.
 pkill -TERM -u tv -o -x chrome || true

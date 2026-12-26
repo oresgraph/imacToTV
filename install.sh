@@ -97,7 +97,10 @@ python3 "$DEST/session/cursor.py" /usr/share/icons/TVCasera  # puntero de la tel
 install -m 440 "$DEST/session/apagar.sudoers" /etc/sudoers.d/tv-casera
 install -D -m 644 "$DEST/session/esperar-red.conf" \
   /etc/systemd/system/systemd-networkd-wait-online.service.d/20-tv-casera.conf
+install -m 644 "$DEST/session/tv-casera-wifi.service" /etc/systemd/system/tv-casera-wifi.service
 systemctl daemon-reload
+systemctl enable -q tv-casera-wifi
+systemctl restart tv-casera-wifi
 systemctl enable --now ssh avahi-daemon >/dev/null 2>&1 || true
 
 if [ "$WITH_DOCKER" = "1" ]; then

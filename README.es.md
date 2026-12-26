@@ -208,6 +208,7 @@ ssh -t admin@IP_DE_LA_IMAC 'sudo bash ~/tv-casera/actualizar.sh'
 | Problema | Solución |
 |---|---|
 | Sin Wi‑Fi | `sudo apt install bcmwl-kernel-source` (con cable conectado) y reinicia |
+| El Wi‑Fi se cuelga | Se recupera solo en unos minutos. Para ver qué pasó: `journalctl -u tv-casera-wifi`. Si se repite, usa cable de red |
 | Pantalla negra o Chrome se cierra | En `/home/tv/.config/tv-casera.env` pon `TV_CHROME_EXTRA_FLAGS=--disable-gpu` y reinicia |
 | Video entrecortado | Prueba el driver NVIDIA: `sudo WITH_NVIDIA=1 ./install.sh`. Cambiar a SSD también ayuda mucho |
 | Netflix en baja calidad | Es normal: en Linux, Netflix llega a 720p–1080p |
@@ -247,6 +248,7 @@ control/static/i18n.js     cambia el idioma de las dos pantallas
 control/static/tv.html     pantalla de inicio de la tele
 session/autostart          arranque de la sesión gráfica (Openbox)
 session/esperar-red.conf   arranca con cable o Wi-Fi, lo que esté listo
+session/wifi-vigilante.sh  reconecta el Wi-Fi si se cuelga (servicio tv-casera-wifi)
 session/apagar.sudoers     permite al control apagar la iMac, nada más
 session/kiosk.sh           Chrome en modo kiosco, se relanza si se cierra
 session/run-control.sh     mantiene vivo el servidor de control

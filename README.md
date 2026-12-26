@@ -213,6 +213,7 @@ Settings live in `/home/tv/.config/tv-casera.env`. Restart after changing them.
 | Problem | Fix |
 |---|---|
 | No Wi‑Fi | `sudo apt install bcmwl-kernel-source` (with the cable connected) and restart |
+| Wi‑Fi hangs | It recovers by itself within a few minutes. To see what happened: `journalctl -u tv-casera-wifi`. If it keeps happening, use a network cable |
 | Black screen or Chrome closes | Set `TV_CHROME_EXTRA_FLAGS=--disable-gpu` |
 | Choppy video | Try the NVIDIA driver: `sudo WITH_NVIDIA=1 ./install.sh`. An SSD also helps a lot |
 | Netflix in low quality | That's normal: on Linux, Netflix reaches 720p–1080p |
@@ -252,6 +253,7 @@ control/static/tv.html       TV home screen
 control/static/i18n.js       switches the language of both screens
 session/autostart            starts the graphical session (Openbox)
 session/esperar-red.conf     boots with cable or Wi-Fi, whichever is ready
+session/wifi-vigilante.sh    reconnects the Wi-Fi if it hangs (tv-casera-wifi service)
 session/apagar.sudoers       lets the remote shut down the iMac, nothing else
 session/kiosk.sh             Chrome in kiosk mode, reopens if it closes
 session/run-control.sh       keeps the control server running
