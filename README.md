@@ -95,6 +95,7 @@ volume, the TV shows the percentage on top of whatever is on screen.
   the internet, your own photos or a mix. It never starts while something is playing.
 - **My photos:** upload them from the phone. They are stored only on the iMac, shrunk and without their
   location. Anyone on your network who has the PIN can see them.
+  If one comes out sideways, rotate it with the button in its left corner.
 - **Pointer:** speed (for each phone) and size.
 - **iMac status:** disk, memory, temperature, cable or Wi‑Fi, and internet speed. It's also on the home screen.
 

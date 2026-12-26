@@ -113,6 +113,7 @@
   #photos div { position:relative; aspect-ratio:4/3; border-radius:12px; overflow:hidden; background:var(--btn); }
   #photos img { width:100%; height:100%; object-fit:cover; display:block; }
   #photos button { position:absolute; right:0; top:0; width:44px; min-height:44px; background:none; }
+  #photos button.turn { left:0; right:auto; }
   #photos button svg { width:26px; height:26px; padding:5px; border-radius:50%; background:#000b; }
   [hidden] { display:none !important; }
   @media (max-height:620px) { #apps span { display:none; } #app { gap:8px; } }
@@ -542,19 +543,36 @@ async function paintPhotos() {
       try { await fetch('/api/photos/' + id, { method:'DELETE', headers:{ 'X-TV-Pin':pin } }); } catch (e) { toast(t('No hay conexión con la TV')); }
       paintPhotos();
     };
-    d.append(b); seen.observe(d); return d;
+    const turn = document.createElement('button');
+    turn.className = 'turn'; turn.innerHTML = '<svg class="i"><use href="#fwd"/></svg>'; turn.setAttribute('aria-label', t('Girar foto'));
+    turn.onclick = async () => {
+      buzz(); turn.disabled = true;
+      try {
+        const j = await sendPhoto('/api/photos/' + id, await shrink(await get('/api/photos/' + id, 'blob'), true));
+        if (j.ok) { d.querySelector('img')?.remove(); seen.observe(d); } else if (j.error) toast(j.error);
+      } catch (e) { toast(t('No hay conexión con la TV')); }
+      turn.disabled = false;
+    };
+    d.append(turn, b); seen.observe(d); return d;
   }));
 }
 // Se achica en el celular: sube rápido y se va sin los datos ocultos de la foto (ubicación, fecha)
-async function shrink(file) {
+async function shrink(file, turn) {  // turn: además la gira un cuarto a la derecha
   const img = new Image(), url = URL.createObjectURL(file);
   try {
     img.src = url; await img.decode();
     const k = Math.min(1, 1920 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error()), 'image/jpeg', .86));
+    const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k), g = c.getContext('2d');
+    c.width = turn ? h : w; c.height = turn ? w : h;
+    if (turn) g.setTransform(0, 1, -1, 0, h, 0);
+    g.drawImage(img, 0, 0, w, h);
+    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error()), 'image/jpeg', turn ? .93 : .86));
   } finally { URL.revokeObjectURL(url); }
+}
+async function sendPhoto(url, body) {
+  const r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'image/jpeg', 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang }, body });
+  if (r.status === 401) { askPin(); return { ok:false }; }
+  return r.json();
 }
 $('#photoAdd').onclick = () => $('#photoFile').click();
 $('#photoFile').onchange = async e => {
@@ -567,9 +585,7 @@ $('#photoFile').onchange = async e => {
     let body;
     try { body = await shrink(file); } catch (err) { error = t('Esa foto no se puede leer'); continue; }
     try {
-      const r = await fetch('/api/photos', { method:'POST', headers:{ 'Content-Type':'image/jpeg', 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang }, body });
-      const j = await r.json();
-      if (r.status === 401) { askPin(); break; }
+      const j = await sendPhoto('/api/photos', body);
       if (j.ok) done++; else { error = j.error; break; }
     } catch (err) { error = t('No hay conexión con la TV'); break; }
   }

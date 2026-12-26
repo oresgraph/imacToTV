@@ -1003,14 +1003,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, f.read(), STATIC_FILES[name])
         self._send(404, "No existe", "text/plain")
 
-    def _upload(self, query):
+    def _upload(self, query, photo_id=None):
         length = max(int(self.headers.get("Content-Length", 0) or 0), 0)
         if not self._authed(query) or length > photos.MAX_BYTES:
             self.close_connection = True  # no vale la pena recibirla
             return self._json(*((413, {"ok": False, "error": "Esa foto es demasiado grande"})
                                 if self._authed(query) else (401, {"ok": False, "error": "PIN incorrecto"})))
         try:
-            return self._json(200, {"ok": True, "id": photos.add(self.rfile.read(length))})
+            data = self.rfile.read(length)
+            return self._json(200, {"ok": True, "id": photos.replace(photo_id, data) if photo_id
+                                    else photos.add(data)})
         except (ValueError, OSError) as e:
             return self._json(400, {"ok": False, "error": str(e)})
 
@@ -1018,6 +1020,8 @@ class Handler(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         if u.path == "/api/photos":
             return self._upload(urllib.parse.parse_qs(u.query))
+        if u.path.startswith("/api/photos/"):
+            return self._upload(urllib.parse.parse_qs(u.query), u.path.rsplit("/", 1)[1])
         if u.path.startswith("/apps/"):
             return self._dial("POST", u.path)
         self._api(u.path, self._body(), urllib.parse.parse_qs(u.query))

@@ -45,9 +45,13 @@ def _path(photo_id):
     return os.path.join(MINE, photo_id + ".jpg")
 
 
-def add(data):
+def _check(data):
     if not data.startswith(b"\xff\xd8\xff"):  # el celular ya las convierte a JPEG
         raise ValueError("Esa foto no se puede leer")
+
+
+def add(data):
+    _check(data)
     if len(_files(MINE)) >= MAX_MINE:
         raise ValueError("Ya hay muchas fotos. Borra algunas primero")
     os.makedirs(MINE, mode=0o700, exist_ok=True)
@@ -55,6 +59,21 @@ def add(data):
     path = _path(photo_id)
     with open(path + ".tmp", "wb") as f:
         f.write(data)
+    os.replace(path + ".tmp", path)
+    return photo_id
+
+
+def replace(photo_id, data):
+    """Cambia una foto por su versión girada, sin moverla de lugar en la lista."""
+    _check(data)
+    path = _path(photo_id)
+    try:
+        when = os.path.getmtime(path)
+    except OSError:
+        raise ValueError("No existe") from None
+    with open(path + ".tmp", "wb") as f:
+        f.write(data)
+    os.utime(path + ".tmp", (when, when))
     os.replace(path + ".tmp", path)
     return photo_id
 

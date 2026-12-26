@@ -87,6 +87,7 @@ La **Configuración** (el botón de los deslizadores) se guarda en la iMac y se 
 - **Protector de pantalla:** cuándo aparece (10 minutos al principio) y con qué fondo: negro, fotos libres de
   internet, tus fotos o una mezcla. Nunca aparece mientras se reproduce algo.
 - **Mis fotos:** se suben desde el celular. Se guardan solo en la iMac, más pequeñas y sin su ubicación.
+  Si una sale acostada, gírala con el botón de su esquina izquierda.
   Quien esté en tu red y tenga el PIN puede verlas.
 - **Puntero:** velocidad (en cada celular) y tamaño.
 - **Estado de la iMac:** disco, memoria, temperatura, cable o Wi‑Fi y velocidad de internet. También está en el inicio de la tele.
