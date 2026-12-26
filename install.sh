@@ -28,7 +28,7 @@ apt-get install -y --no-install-recommends \
   unclutter xdotool adwaita-icon-theme \
   pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils \
   python3 python3-websocket \
-  fonts-noto-core fonts-noto-color-emoji \
+  fonts-noto-core fonts-noto-color-emoji fonts-inter \
   wget ca-certificates openssh-server avahi-daemon
 
 if [ "${WITH_GAMES:-1}" = "1" ]; then

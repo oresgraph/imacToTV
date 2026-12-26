@@ -15,6 +15,12 @@ chmod 755 "$DEST"/session/*.sh "$DEST"/control/server.py
 
 TVHOME="$(getent passwd tv | cut -d: -f6)"
 
+# Tipografía de la hora del protector; sin ella se usa Noto
+if ! dpkg -s fonts-inter >/dev/null 2>&1; then
+  { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fonts-inter >/dev/null; } \
+    || echo "No se pudo instalar la tipografía Inter; se usará la anterior."
+fi
+
 # Juegos instalados (la primera vez los descarga). Para no instalarlos: WITH_GAMES=0
 if [ "${WITH_GAMES:-1}" = "1" ]; then
   install -d -o "${SUDO_USER:-root}" /srv/media/juegos/doom  # aquí van tus propios Doom
