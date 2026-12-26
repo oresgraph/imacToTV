@@ -42,47 +42,39 @@
     const half = css(document.createElement('span'), { 'font-size': '.23em', 'letter-spacing': '.03em', 'margin-left': '.45em', opacity: '.8' });
     const date = css(document.createElement('div'), { font: '500 3vh/1.3 ' + font, 'margin-top': '1.6vh', 'padding-left': '.25em', opacity: '.9' });
     // Datos de la iMac: ocupan el lugar de la hora por turnos
-    const panel = css(document.createElement('div'), { display: 'none', 'align-items': 'center', gap: '.5em', 'letter-spacing': '-.02em' });
-    const bar = y => `M4 ${y}h16a1.3 1.3 0 0 1 1.3 1.3v2.6a1.3 1.3 0 0 1-1.3 1.3H4a1.3 1.3 0 0 1-1.3-1.3v-2.6A1.3 1.3 0 0 1 4 ${y}zM6 ${y + 2.6}h.01M9.5 ${y + 2.6}h8.5`;
+    const panel = css(document.createElement('div'), { display: 'none', 'align-items': 'center', gap: '.2em', 'letter-spacing': '-.035em' });
     const crate = (x, y) => `M${x} ${y}h2.5v2.5h-2.5z`;
     const icons = {
-      server: bar(2.4) + bar(9.4) + bar(16.4),
+      cpu: 'M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9.5 9.5h5v5h-5zM9 5V2M15 5V2M9 22v-3M15 22v-3M5 9H2M5 15H2M22 9h-3M22 15h-3',
+      ram: 'M3.5 6h17A1.5 1.5 0 0 1 22 7.5V16H2V7.5A1.5 1.5 0 0 1 3.5 6zM6.5 9.5v3M10.2 9.5v3M13.8 9.5v3M17.5 9.5v3M5 16v3M9.7 16v3M14.3 16v3M19 16v3',
       disk: 'M6.2 5h11.6a1.6 1.6 0 0 1 1.5 1.1L22 14v3.4a1.8 1.8 0 0 1-1.8 1.8H3.8A1.8 1.8 0 0 1 2 17.4V14l2.7-7.9A1.6 1.6 0 0 1 6.2 5zM2.2 13.6h19.6M6 16.5h.01M9 16.5h.01M12 16.5h.01',
       temp: 'M13.5 13.6V5a2.8 2.8 0 0 0-5.6 0v8.6a4.8 4.8 0 1 0 5.6 0zM10.7 9v8.4M17 4.5h3.2M17 8.5h3.2M17 12.5h3.2',
       down: 'M12 4v15.5M5 12.5l7 7 7-7', up: 'M12 20V4.5M5 11.5l7-7 7 7',
       docker: crate(3.6, 9.4) + crate(6.7, 9.4) + crate(9.8, 9.4) + crate(12.9, 9.4) + crate(6.7, 6.3) + crate(9.8, 6.3) + crate(9.8, 3.2)
-        + 'M1.300 12.700h16.200c.5-1.700.2-3.200-.7-4.300l.9-.9c1.200.8 1.900 1.900 2 3.100 1.200-.3 2.300-.1 3.200.6-.7 1.700-2 2.500-3.800 2.500C17.600 18 14.300 20.800 9.300 20.800c-5 0-7.700-2.900-8-8.100z' };
+        + 'M1.3 12.7h16.2c.5-1.7.2-3.2-.7-4.3l.9-.9c1.2.8 1.9 1.9 2 3.1 1.2-.3 2.3-.1 3.2.6-.7 1.7-2 2.5-3.8 2.5C17.6 18 14.3 20.8 9.3 20.8c-5 0-7.7-2.9-8-8.1z' };
     const icon = name => {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       svg.setAttribute('viewBox', '0 0 24 24'); path.setAttribute('d', icons[name]); svg.append(path);
       const solid = name === 'docker';
-      css(path, { fill: solid ? 'currentColor' : 'none', stroke: solid ? 'none' : 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-      return css(svg, { width: '1em', height: '1em', flex: 'none', display: 'block' });
+      css(path, { fill: solid ? 'currentColor' : 'none', stroke: solid ? 'none' : 'currentColor', 'stroke-width': '1.7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      return css(svg, { width: '.8em', height: '.8em', flex: 'none', display: 'block' });
     };
-    const paint = group => {
-      const server = icon('server');
-      css(server, { color: '#b768f5' });
-      panel.replaceChildren(server, ...group.map(d => {
-        const el = css(document.createElement('div'), { display: 'flex', 'align-items': 'center', gap: '.2em' });
-        const name = d.icon ? icon(d.icon) : css(document.createElement('span'), { font: '800 .74em/1 ' + font, 'letter-spacing': '0' });
-        if (d.label) name.textContent = d.label;
-        const value = document.createElement('span'), unit = css(document.createElement('span'), { 'font-size': '.5em', 'font-weight': '500', opacity: '.65', 'margin-left': '.3em', 'letter-spacing': '0' });
-        css(name, { color: d.warn ? '#ffb340' : '#6fd672' });
-        value.textContent = d.value; unit.textContent = d.unit; if (d.unit) value.append(unit);
-        el.append(name, value);
-        return el;
-      }));
+    const paint = d => {
+      const value = document.createElement('span'), unit = css(document.createElement('span'), { 'font-size': '.3em', 'letter-spacing': '0', 'margin-left': '.35em', opacity: '.8' });
+      value.textContent = d.value; unit.textContent = d.unit;
+      if (d.unit) value.append(unit);
+      panel.replaceChildren(icon(d.icon), value);
     };
-    let groups = [], view = 0, turning = false;  // view: 0 = la hora; 1, 2… = un grupo de datos
-    const start = performance.now(), TIME = 16, DATA = 9;  // segundos de cada uno
+    let items = [], view = 0, turning = false;  // view: 0 = la hora; 1, 2… = un dato
+    const start = performance.now(), TIME = 12, DATA = 7;  // segundos: hora, un dato, hora, el siguiente…
     const wanted = () => {
-      const at = (performance.now() - start) / 1000 % (TIME + DATA * groups.length);
-      return at < TIME ? 0 : 1 + Math.floor((at - TIME) / DATA);
+      const at = (performance.now() - start) / 1000, turn = Math.floor(at / (TIME + DATA));
+      return !items.length || at % (TIME + DATA) < TIME ? 0 : 1 + turn % items.length;
     };
     const show = v => {
       view = v;
       css(time, { display: v ? 'none' : 'flex' }); css(panel, { display: v ? 'flex' : 'none' });
-      if (v) paint(groups[v - 1]);
+      if (v) paint(items[v - 1]);
       tick(true);
     };
     const turn = () => {
@@ -90,14 +82,14 @@
       if (next === view || turning) return;
       turning = true;
       const out = text.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
-      out.onfinish = () => { turning = false; show(Math.min(next, groups.length)); out.cancel(); text.animate([{ opacity: 0 }, { opacity: 1 }], 600); };
+      out.onfinish = () => { turning = false; show(Math.min(next, items.length)); out.cancel(); text.animate([{ opacity: 0 }, { opacity: 1 }], 600); };
     };
     s.facts = list => {
-      const changed = JSON.stringify(list) !== JSON.stringify(groups);
-      groups = list;
+      const changed = JSON.stringify(list) !== JSON.stringify(items);
+      items = list;
       if (view > list.length) show(0);
       else if (view && changed) {
-        paint(groups[view - 1]);
+        paint(items[view - 1]);
         if (text.getBoundingClientRect().right > innerWidth * .98) tick(true);  // creció y ya no cabe ahí
       }
     };
@@ -115,11 +107,8 @@
       half.style.display = half.textContent ? 'inline' : 'none';
       const day = now.toLocaleDateString(o.lang, { ...zone, weekday: 'long', day: 'numeric', month: 'long' });
       // Mientras se ven los datos, la hora pasa a la línea de abajo
-      date.textContent = (view ? digits.textContent + (half.textContent && ' ' + half.textContent) + '  ·  ' : '') + day[0].toUpperCase() + day.slice(1);
-      // Los datos van sobre un vidrio oscuro cuando hay foto: con tantos colores no se leerían
-      const glass = view && s.light;
-      css(text, { padding: glass ? '2vh 3.4vh 2.6vh' : '0', 'border-radius': '3vh', background: glass ? 'rgba(10,12,18,.68)' : 'none',
-        'backdrop-filter': glass ? 'blur(2.4vh)' : 'none' });
+      date.textContent = view ? items[view - 1].name + '  ·  ' + digits.textContent + (half.textContent && ' ' + half.textContent)
+        : day[0].toUpperCase() + day.slice(1);
       // Cambia de lugar cada minuto para no dejar marca en la pantalla
       const w = text.offsetWidth, h = text.offsetHeight, edge = innerHeight * .06;
       const spots = Array.from({ length: s.light ? 60 : 1 }, () => {
@@ -130,7 +119,7 @@
       // Sobre una foto, uno de los lugares donde mejor se lee, con letras blancas u oscuras
       if (s.light) spots.sort((a, b) => b.contrast - a.contrast);
       const spot = spots[Math.floor(Math.random() * Math.min(spots.length, 6))];
-      css(text, { left: spot.x + 'px', top: spot.y + 'px', color: view ? '#f4f5f8' : spot.color });
+      css(text, { left: spot.x + 'px', top: spot.y + 'px', color: spot.color });
     };
     document.documentElement.append(box);
     try { box.showPopover(); } catch (e) {}
@@ -138,7 +127,7 @@
     s.style = photo => {
       if (!photo) s.light = null;
       css(time, { font: '500 ' + (photo ? '15vh' : '21vh') + '/1 ' + font });
-      css(panel, { font: '700 ' + (photo ? '8.5vh' : '9.5vh') + '/1.25 ' + font });
+      css(panel, { font: '500 ' + (photo ? '15vh' : '21vh') + '/1 ' + font });
       tick(true);
     };
     s.style(false); s.timer = setInterval(() => { tick(); turn(); }, 1000);

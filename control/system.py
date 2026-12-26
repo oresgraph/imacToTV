@@ -78,29 +78,22 @@ def _containers():
     return now, _most
 
 
-def facts():
-    """Datos para el protector, en grupos que se turnan con la hora."""
-    def item(value, unit="", icon=None, label=None, warn=False):
-        return {"value": str(value), "unit": unit, "icon": icon, "label": label, "warn": warn}
-
+def facts(t):
+    """Datos para el protector, que se turnan con la hora. `t` traduce los nombres."""
     s, cpu, (running, total) = info(), _cpu_use(), _containers()
-    first, second = [], []
-    if cpu is not None:
-        first.append(item(cpu, "%", label="CPU"))
-    if s["memory_used"]:
-        used = round(100 * s["memory_used"] / s["memory_total"])
-        first.append(item(used, "%", label="RAM", warn=used >= 90))
-    if s["temperature"]:
-        first.append(item(s["temperature"], "°C", icon="temp", warn=s["temperature"] >= 90))
     disk = shutil.disk_usage("/")
-    used = round(100 * disk.used / (disk.used + disk.free))  # sin lo reservado, como hace df
-    second.append(item(used, "%", icon="disk", warn=used >= 90))
-    if total:
-        second.append(item(f"{running}/{total}", icon="docker", warn=running < total))
-    if s["speed"]["down"]:
-        second.append(item(round(s["speed"]["down"]), icon="down"))
-        second.append(item(round(s["speed"]["up"]), "Mbps", icon="up"))
-    return [group for group in (first, second) if group]
+    speed_ok = bool(s["speed"]["down"])
+    rows = [
+        ("cpu", "Procesador", cpu, "%", cpu is not None),
+        ("ram", "Memoria", s["memory_used"] and round(100 * s["memory_used"] / s["memory_total"]), "%", s["memory_used"]),
+        ("temp", "Temperatura", s["temperature"], "°C", s["temperature"]),
+        ("disk", "Disco", round(100 * disk.used / (disk.used + disk.free)), "%", True),  # como lo cuenta df
+        ("docker", "Docker", f"{running}/{total}", "", total),
+        ("down", "Descarga", speed_ok and round(s["speed"]["down"]), "Mbps", speed_ok),
+        ("up", "Subida", speed_ok and round(s["speed"]["up"]), "Mbps", speed_ok),
+    ]
+    return [{"icon": icon, "name": t(name), "value": str(value), "unit": unit}
+            for icon, name, value, unit, known in rows if known]
 
 
 class Speed:
