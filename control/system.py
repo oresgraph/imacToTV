@@ -2,6 +2,7 @@
 import glob
 import os
 import shutil
+import socket
 import threading
 import time
 import urllib.request
@@ -50,6 +51,66 @@ def info():
     return {"disk_free": disk.free, "disk_total": disk.total,
             "memory_used": total - free if total and free else None, "memory_total": total,
             "temperature": temperature(), "network": network(), "speed": speed.public()}
+
+
+SERVICES = (("Jellyfin", 8096), ("Portainer", 9443))
+_cpu, _seen = None, set()
+
+
+def _cpu_use():
+    """Uso del procesador desde la vez anterior, en %."""
+    global _cpu
+    now = [int(n) for n in _read("/proc/stat").split("\n", 1)[0].split()[1:9]]
+    old, _cpu = _cpu, now
+    if not old or not now or sum(now) <= sum(old):
+        return None
+    idle = now[3] + now[4] - old[3] - old[4]
+    return max(0, min(100, round(100 - 100 * idle / (sum(now) - sum(old)))))
+
+
+def _services():
+    """Los que responden, y los que respondían y dejaron de hacerlo."""
+    up, down = [], []
+    for name, port in SERVICES:
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            _seen.add(name)
+            up.append(name)
+        except OSError:
+            if name in _seen:
+                down.append(name)
+    return up, down
+
+
+def facts(t, comma=True):
+    """Datos cortos para el protector: [[nombre, valor]]. `t` traduce."""
+    def num(v, digits=0):
+        text = f"{v:.{digits}f}"
+        return text.replace(".", ",") if comma else text
+
+    s, cpu, (up, down) = info(), _cpu_use(), _services()
+    net, out = s["speed"], []
+    if s["temperature"]:
+        out.append([t("Temperatura"), f"{s['temperature']} °C"])
+    if cpu is not None:
+        out.append([t("Procesador"), f"{cpu} %"])
+    if s["memory_used"]:
+        out.append([t("Memoria"), t("{a} de {b} GB").format(
+            a=num(s["memory_used"] / 2 ** 30, 1), b=num(s["memory_total"] / 2 ** 30, 1))])
+    out.append([t("Disco"), t("{a} GB libres").format(a=num(s["disk_free"] / 1e9))])
+    if not s["network"]:
+        out.append([t("Internet"), t("Sin conexión")])
+    elif net["down"]:
+        out.append([t("Internet"), f"↓ {num(net['down'])}  ↑ {num(net['up'])} Mbps"])
+    if down:
+        out.append([t("Sin respuesta"), ", ".join(down)])
+    if up:
+        out.append([t("En marcha"), ", ".join(up)])
+    minutes = int(float((_read("/proc/uptime") or "0").split()[0]) // 60)
+    if minutes:
+        n, unit = (minutes, "min") if minutes < 60 else (minutes // 60, "h") if minutes < 2880 else (minutes // 1440, t("días"))
+        out.append([t("Encendida hace"), f"{n} {unit}"])
+    return out
 
 
 class Speed:

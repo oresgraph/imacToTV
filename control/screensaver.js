@@ -41,7 +41,24 @@
     const digits = document.createElement('span');
     const half = css(document.createElement('span'), { 'font-size': '.23em', 'letter-spacing': '.03em', 'margin-left': '.45em', opacity: '.8' });
     const date = css(document.createElement('div'), { font: '500 3vh/1.3 ' + font, 'margin-top': '1.6vh', 'padding-left': '.25em', opacity: '.9' });
-    time.append(digits, half); text.append(time, date); inside.append(text, credit);
+    // Los datos van uno encima de otro y se turnan: así el ancho no cambia con cada uno
+    const facts = css(document.createElement('div'), { display: 'grid', 'justify-items': 'start', font: '500 2.8vh/1.3 ' + font, 'margin-top': '1vh', 'padding-left': '.27em' });
+    const turn = () => [...facts.children].forEach((el, i, all) =>
+      css(el, { opacity: i === Math.floor(Date.now() / 8000) % all.length ? '.9' : '0' }));
+    s.facts = list => {
+      while (facts.children.length > list.length) facts.lastChild.remove();
+      list.forEach(([name, value], i) => {
+        let el = facts.children[i];
+        if (!el) {
+          el = css(document.createElement('div'), { 'grid-area': '1/1', opacity: '0', transition: 'opacity .8s' });
+          el.append(css(document.createElement('span'), { opacity: '.85', 'margin-right': '.6em' }), document.createElement('span'));
+          facts.append(el);
+        }
+        el.firstChild.textContent = name; el.lastChild.textContent = value;
+      });
+      turn();
+    };
+    time.append(digits, half); text.append(time, date, facts); inside.append(text, credit);
     const zone = o.timezone ? { timeZone: o.timezone } : {};
     let minute = null;
     const tick = s.tick = force => {
@@ -75,11 +92,16 @@
       css(time, { font: '500 ' + (photo ? '15vh' : '21vh') + '/1 ' + font });
       tick(true);
     };
-    s.style(false); s.timer = setInterval(tick, 1000);
+    s.style(false); s.timer = setInterval(() => { tick(); turn(); }, 1000);
     box.animate([{ opacity: 0 }, { opacity: 1 }], 800);
   }
   if (s.box && o.show) {
     s.text.style.display = o.clock === false ? 'none' : 'block';
+    if (o.facts) {
+      const before = s.text.offsetHeight;
+      s.facts(o.facts);
+      if (s.text.offsetHeight !== before) s.tick(true);  // cambió de alto: que no se salga
+    }
     if (o.photos === false && s.photo) { s.photo.remove(); s.photo = null; s.credit.textContent = ''; s.style(false); }
   }
   if (s.box && o.photo) {

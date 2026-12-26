@@ -93,6 +93,7 @@ volume, the TV shows the percentage on top of whatever is on screen.
   before, and any button cancels it.
 - **Screen saver:** when it starts (10 minutes by default), with a black background, free photos from
   the internet, your own photos or a mix. It never starts while something is playing.
+  iMac details take turns next to the time: temperature, memory, disk, internet and services.
 - **My photos:** upload them from the phone. They are stored only on the iMac, shrunk and without their
   location. Anyone on your network who has the PIN can see them.
   If one comes out sideways, rotate it with the button in its left corner.
