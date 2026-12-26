@@ -73,12 +73,18 @@ Después, en el navegador elige **"Agregar a pantalla de inicio"** para tenerlo 
 
 | Pestaña | Para qué |
 |---|---|
-| Control | Flechas, OK, Atrás, Inicio y pantalla completa. Mantén presionada una flecha para repetirla |
+| Control | Flechas, OK, Atrás y pantalla completa. Mantén presionada una flecha para repetirla |
 | Puntero | Mover el ratón y hacer clic. Desplaza la página con la tira derecha o con dos dedos |
 | Teclado | Escribir búsquedas |
 | Enviar | Pegar un enlace de cualquier app para verlo en la tele |
 
-Siempre a mano: qué se está viendo, las apps, pausa, ±10 segundos y el volumen.
+Siempre a mano: Inicio, qué se está viendo, las apps, pausa, ±10 segundos y el volumen (con − y + a los extremos).
+
+En la tele, la flecha **abajo** abre **todas las apps** a pantalla completa, y arriba o Atrás vuelve a la fila.
+El fondo cambia con cada app: usa las mismas fotos que el protector. En los juegos, el fondo es la portada de cada uno.
+
+El **100 % de volumen** equivale al 60 % real, porque los parlantes de la iMac saturan más arriba. Para cambiarlo, pon
+`TV_VOLUME_MAX=80` (o el nivel que quieras) en `/home/tv/.config/tv-casera.env` y reinicia la tele.
 
 La **Configuración** (el botón de los deslizadores) se guarda en la iMac y se aplica al momento:
 

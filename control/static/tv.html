@@ -13,8 +13,12 @@
   .glow { position:fixed; inset:0; opacity:0; transition:opacity .5s; background:radial-gradient(90vw 100vh at 72% 0%,var(--a),var(--b) 45%,#07080d 82%); }
   .glow.on { opacity:1; }
   .glow::after { content:""; position:absolute; inset:0; background:linear-gradient(to top,#07080d 4%,transparent 62%); }
+  .glow.photo { background-position:center; background-size:cover; }
+  .glow.photo::after { background:linear-gradient(to top,rgba(7,8,13,.92) 4%,rgba(7,8,13,.3) 60%,rgba(7,8,13,.62)),linear-gradient(to right,rgba(7,8,13,.66),transparent 62%); }
+  .all .glow::after { background:rgba(7,8,13,.66); }
+  #credit { font-size:1.6vh; color:#c9ccd8; margin-top:1vh; max-width:70vh; }
 
-  main { position:relative; height:100%; padding:6vh 7vh; display:grid; grid-template:auto 1fr auto / 1fr auto; column-gap:7vh; }
+  main { position:relative; height:100%; padding:6vh 7vh; display:grid; grid-template:auto 1fr auto auto / 1fr auto; column-gap:7vh; }
   header { grid-column:1/-1; display:flex; justify-content:space-between; align-items:flex-start; }
   .brand { display:flex; align-items:center; gap:1.4vh; font-size:2.6vh; font-weight:700; padding-top:1vh; }
   .brand svg { width:4.4vh; height:4.4vh; }
@@ -26,11 +30,11 @@
   #date { font-size:2.3vh; color:#c9ccd8; margin-top:1vh; }
   #date::first-letter { text-transform:uppercase; }
 
-  .hero { align-self:end; padding-bottom:5vh; }
+  .hero { align-self:end; padding-bottom:2vh; }
   .hero h1 { font-size:11vh; line-height:1.05; font-weight:700; letter-spacing:-.02em; }
   .hero p { font-size:3vh; line-height:1.4; color:#dcdee7; margin-top:1.6vh; max-width:80vh; min-height:8.4vh; }
 
-  .phone { align-self:end; margin-bottom:5vh; width:36vh; background:rgba(10,12,18,.72); border-radius:3vh; padding:2.6vh; text-align:center; }
+  .phone { align-self:end; grid-row:2/4; grid-column:2; margin-bottom:5vh; width:36vh; background:rgba(10,12,18,.72); border-radius:3vh; padding:2.6vh; text-align:center; }
   #qr { background:#fff; border-radius:1.8vh; width:22vh; height:22vh; margin:0 auto 2vh; }
   #qr svg { display:block; width:100%; height:100%; }
   .phone h2 { font-size:2.5vh; font-weight:700; }
@@ -40,9 +44,17 @@
 
   /* La fila sale por los lados de la pantalla: se ve que hay más apps */
   nav { grid-column:1/-1; display:flex; gap:2.6vh; margin:-2vh -7vh -3vh; padding:2vh 7vh 3vh; overflow:hidden; scroll-padding:0 7vh; }
+  #more { grid-column:1; justify-self:start; align-self:end; margin-bottom:4vh; display:flex; align-items:center; gap:1vh; border:0; border-radius:4vh; padding:1vh 2.2vh; background:rgba(10,12,18,.72); color:#f4f5f8; font:600 2.1vh "Noto Sans Display","Noto Sans",system-ui,sans-serif; cursor:pointer; }
+  #more svg { width:2.4vh; height:2.4vh; transition:transform .2s; }
   .tile { flex:none; width:36vh; height:21vh; border:0; border-radius:2.6vh; color:#fff; background:linear-gradient(135deg,var(--a),var(--b)); font:700 2.6vh "Noto Sans Display","Noto Sans",system-ui,sans-serif; text-decoration:none; text-align:left; padding:2.2vh 2.6vh; display:flex; flex-direction:column; justify-content:space-between; outline:none; cursor:pointer; opacity:.8; transition:transform .18s, opacity .18s; }
   .tile .mark { font-size:6.4vh; line-height:1.1; letter-spacing:-.03em; }
   .tile svg { height:6.6vh; width:auto; align-self:flex-start; }
+  /* Todas las apps, a pantalla completa */
+  .all .hero, .all .phone, .all #sys { display:none; }
+  .all main { grid-template:auto 1fr / 1fr; }
+  .all #more { position:absolute; left:50%; top:7vh; margin:0; transform:translateX(-50%); } .all #more svg { transform:rotate(180deg); }
+  .all nav { display:grid; grid-template-columns:repeat(5,1fr); grid-auto-rows:22vh; align-content:safe center; gap:2.8vh; margin:1vh -7vh -6vh; padding:2.5vh 7vh; overflow-y:auto; scrollbar-width:none; }
+  .all .tile { width:auto; height:auto; }
   .tile:focus { transform:scale(1.06); opacity:1; box-shadow:0 0 0 .5vh #07080d, 0 0 0 1vh #fff; }
 </style>
 </head>
@@ -54,7 +66,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8.5 21h7"/><path d="M10.5 8v5l4-2.5z" fill="#fff"/></svg>
       TV Casera
     </div><div id="sys" data-dyn></div></div>
-    <div class="when"><div id="clock" data-dyn></div><div id="date" data-dyn></div></div>
+    <div class="when"><div id="clock" data-dyn></div><div id="date" data-dyn></div><div id="credit" data-dyn></div></div>
   </header>
 
   <section class="hero"><h1 id="name" data-dyn></h1><p id="about" data-dyn></p></section>
@@ -66,6 +78,8 @@
     <div id="pin" data-dyn></div>
   </aside>
 
+  <button id="more" tabindex="-1"><span>Todas las apps</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button>
+
   <nav data-dyn></nav>
 </main>
 <script src="/i18n.js"></script>
@@ -74,21 +88,83 @@
 const $ = id => document.getElementById(id);
 const nav = document.querySelector('nav'), glows = [...document.querySelectorAll('.glow')];
 const CAST = '<svg viewBox="0 0 26 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 8V5.5A2.5 2.5 0 0 1 4.5 3h17A2.5 2.5 0 0 1 24 5.5v13a2.5 2.5 0 0 1-2.5 2.5H15"/><path d="M2 12.5a8.5 8.5 0 0 1 8.5 8.5M2 17a4 4 0 0 1 4 4"/><path d="M2 21h.01"/></svg>';
-let apps = [], tiles = [], glow = 0;
+const ICON = inside => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inside}</svg>`;
+const MARKS = { cast:CAST,
+  film:ICON('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M2.5 9.7H7M2.5 14.3H7M17 9.7h4.5M17 14.3h4.5"/>'),
+  pad:ICON('<path d="M7 7.5h10a5 5 0 0 1 4.9 6l-.6 2.8a2.3 2.3 0 0 1-4 .9L15.4 15H8.6l-1.9 2.2a2.3 2.3 0 0 1-4-.9l-.6-2.8A5 5 0 0 1 7 7.5zM7.5 9.8v3M6 11.3h3M15.3 10.3h.01M17.3 12.3h.01"/>') };
+let apps = [], tiles = [], glow = 0, all = false;
+
+// ---- Fondo: una foto distinta cada vez que se cambia de app; sin fotos, los colores de la app
+let photos = [], bag = [], lastPhoto = '', wait, turn = 0;
+function nextPhoto() {  // al azar, sin repetir hasta haberlas mostrado todas
+  if (!bag.length) {
+    bag = [...photos];
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    if (bag.length > 1 && bag.at(-1).url === lastPhoto) bag.reverse();
+  }
+  return bag.pop();
+}
+function paintGlow(a, photo) {
+  glow = 1 - glow;
+  const g = glows[glow];
+  g.classList.toggle('photo', !!photo);
+  g.style.backgroundImage = photo ? `url("${photo.url}")` : '';
+  g.style.setProperty('--a', a.colors[0]); g.style.setProperty('--b', a.colors[1]);
+  glows.forEach((x, n) => x.classList.toggle('on', n === glow));
+  $('credit').textContent = photo?.credit || '';
+  lastPhoto = photo?.url || '';
+}
+function background(a) {
+  clearTimeout(wait);
+  const mine = ++turn;
+  if (!photos.length) return paintGlow(a);
+  if (photos.length === 1 && lastPhoto) return;
+  // Una pausa corta: al pasar rápido por varias apps no se cargan todas las fotos
+  wait = setTimeout(async () => {
+    const photo = nextPhoto(), img = new Image();
+    img.src = photo.url;
+    try { await img.decode(); } catch (e) { if (mine === turn && !lastPhoto) paintGlow(a); return; }
+    if (mine === turn) paintGlow(a, photo);
+  }, lastPhoto ? 180 : 0);
+}
+async function loadPhotos() {
+  let list;
+  try { list = await (await fetch('/api/backgrounds')).json(); } catch (e) { return; }
+  if (!Array.isArray(list) || JSON.stringify(list) === JSON.stringify(photos)) return;
+  photos = list; bag = [];
+  if (apps.length && !photos.some(p => p.url === lastPhoto)) { lastPhoto = ''; background(apps[current()]); }
+}
+const current = () => Math.min(+sessionStorage.getItem('tile') || 0, apps.length - 1);
+
+// ---- Todas las apps a pantalla completa. Es un paso del historial: «Atrás» vuelve a la fila
+function setAll(on) {
+  all = on;
+  document.body.classList.toggle('all', on);
+  $('more').firstChild.textContent = t(on ? 'Volver a la fila' : 'Todas las apps');
+  if (tiles.length) { focusSaved(); reveal(tiles[current()], 'instant'); }
+}
+const openAll = () => { if (!all) { history.pushState({ all:true }, ''); setAll(true); } };
+const closeAll = () => { if (all) history.back(); };
+// Abrir Inicio de nuevo muestra la fila; volver desde una app deja la pantalla como estaba
+if (history.state?.all && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') history.replaceState(null, '');
+addEventListener('popstate', () => setAll(!!history.state?.all));
+$('more').onmousedown = e => e.preventDefault();  // que la app elegida no pierda el foco
+$('more').onclick = () => all ? closeAll() : openAll();
+
+function reveal(tile, behavior = 'smooth') {
+  if (all) return tile.scrollIntoView({ block:'nearest', behavior });
+  // Desplaza solo lo necesario para ver la tarjeta entera y un poco de la siguiente
+  const edge = innerHeight * .2, left = tile.offsetLeft - edge, right = tile.offsetLeft + tile.offsetWidth + edge;
+  if (left < nav.scrollLeft) nav.scrollTo({ left, behavior });
+  else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollTo({ left:right - nav.clientWidth, behavior });
+}
 
 function select(i) {
   const a = apps[i];
   $('name').textContent = t(a.name);
   $('about').textContent = a.about ? t(a.about) : '';
-  glow = 1 - glow;
-  glows[glow].style.setProperty('--a', a.colors[0]);
-  glows[glow].style.setProperty('--b', a.colors[1]);
-  glows.forEach((g, n) => g.classList.toggle('on', n === glow));
-  // Desplaza solo lo necesario para ver la tarjeta entera y un poco de la siguiente
-  const tile = tiles[i], edge = innerHeight * .2;
-  const left = tile.offsetLeft - edge, right = tile.offsetLeft + tile.offsetWidth + edge;
-  if (left < nav.scrollLeft) nav.scrollTo({ left, behavior:'smooth' });
-  else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollTo({ left:right - nav.clientWidth, behavior:'smooth' });
+  background(a);
+  reveal(tiles[i]);
   sessionStorage.setItem('tile', i);
 }
 function build() {
@@ -100,7 +176,7 @@ function build() {
     else tile.onclick = () => fetch('/api/cmd', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ cmd:a.cmd }) });
     tile.style.setProperty('--a', a.colors[0]); tile.style.setProperty('--b', a.colors[1]);
     const mark = document.createElement('span'); mark.className = 'mark';
-    if (a.mark === 'cast') mark.innerHTML = CAST; else mark.textContent = a.mark;
+    if (MARKS[a.mark]) mark.innerHTML = MARKS[a.mark]; else mark.textContent = a.mark;
     const name = document.createElement('span'); name.textContent = t(a.name);
     tile.append(mark, name);
     tile.onfocus = () => select(i);
@@ -108,17 +184,24 @@ function build() {
     nav.append(tile);
   });
   tiles = [...nav.children];
-  focusSaved();
+  setAll(!!history.state?.all);
 }
 const focusSaved = () => (tiles[+sessionStorage.getItem('tile')] || tiles[0])?.focus({ preventScroll:true });
 addEventListener('pageshow', focusSaved);
-nav.addEventListener('wheel', e => { nav.scrollLeft += e.deltaY || e.deltaX; });
+nav.addEventListener('wheel', e => { if (!all) nav.scrollLeft += e.deltaY || e.deltaX; });
 document.addEventListener('keydown', e => {
-  const step = { ArrowRight:1, ArrowLeft:-1 }[e.key];
+  if (all && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); closeAll(); return; }
+  const step = { ArrowRight:1, ArrowLeft:-1, ArrowDown:5, ArrowUp:-5 }[e.key];
   if (!step || !tiles.length) return;
   e.preventDefault();
-  const i = tiles.indexOf(document.activeElement);
-  if (i < 0) focusSaved(); else tiles[(i + step + tiles.length) % tiles.length].focus({ preventScroll:true });
+  const i = tiles.indexOf(document.activeElement), last = tiles.length - 1;
+  if (i < 0) return focusSaved();
+  let to = i + step;
+  if (Math.abs(step) === 1) to = (to + tiles.length) % tiles.length;
+  else if (!all) { if (step > 0) openAll(); return; }
+  else if (to < 0) { closeAll(); return; }
+  else if (to > last) { if ((i / 5 | 0) === (last / 5 | 0)) return; to = last; }  // última línea incompleta
+  tiles[to].focus({ preventScroll:true });
 });
 
 let region = {};  // zona horaria del último celular que abrió el control
@@ -172,7 +255,7 @@ async function system() {
     name.textContent = t(k); val.textContent = text; d.append(name, val); return d;
   }));
 }
-info().then(system); setInterval(info, 10000); setInterval(system, 5000);
+info().then(system); loadPhotos(); setInterval(loadPhotos, 60000); addEventListener('pageshow', e => { if (e.persisted) loadPhotos(); }); setInterval(info, 10000); setInterval(system, 5000);
 </script>
 </body>
 </html>

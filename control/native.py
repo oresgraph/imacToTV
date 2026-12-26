@@ -1,12 +1,16 @@
 """Juegos instalados en la iMac (Doom y otros). Se abren encima de Chrome y los celulares
 los manejan como si fueran el teclado."""
 import ctypes
+import functools
 import glob
 import os
 import shutil
+import struct
 import subprocess
 import threading
 import time
+import zipfile
+import zlib
 
 from titles import TITLES
 
@@ -48,12 +52,12 @@ def catalog():
         for wad, name, about in (("/usr/share/games/doom/freedoom1.wad", "Doom (Freedoom)", "Dispara y busca la salida. Versión libre de Doom."),):
             if os.path.exists(wad):
                 games.append({"id": "doom", "name": name, "about": about, "colors": ["#b3261e", "#3b0a07"],
-                              "command": lambda _, w=wad: doom(w), "keys": DOOM_KEYS, "labels": labels})
+                              "wad": wad, "command": lambda _, w=wad: doom(w), "keys": DOOM_KEYS, "labels": labels})
         own = {os.path.basename(p).lower(): p for p in glob.glob(WADS + "/*") if p.lower().endswith(".wad")}
         for file, name in (("doom1.wad", "Doom (demo)"), ("doom.wad", "Doom"), ("doom2.wad", "Doom II")):
             if file in own:
                 games.append({"id": file[:-4], "name": name, "about": "Tu propia copia.", "colors": ["#b3261e", "#3b0a07"],
-                              "command": lambda _, w=own[file]: doom(w), "keys": DOOM_KEYS, "labels": labels})
+                              "wad": own[file], "command": lambda _, w=own[file]: doom(w), "keys": DOOM_KEYS, "labels": labels})
     for game in TITLES + OTHERS:
         if shutil.which(game["program"]):
             games.append(game)
@@ -70,6 +74,66 @@ OTHERS = [
      "keys": {"up": ["Up"], "down": ["Down"], "left": ["Left"], "right": ["Right"], "a": ["space"],
               "b": ["Control_L"], "x": ["Return"], "start": ["Escape"]}},
 ]
+
+
+# Portadas: salen de los archivos de cada juego instalado, no de este proyecto
+GAMES_DIR = "/usr/share/games/"
+COVERS = {
+    "kart": "supertuxkart/data/tracks/battleisland/battleisland_screenshot.jpg",
+    "hedgewars": "hedgewars/Data/Maps/Islands/map.png",
+    "etr": "etr/courses/extras/wild_ride/preview.png",
+    "blobwars": "blobwars/gfx/main/licensePic.png",
+    "supertux": "supertux2/images/background/christmas/intro.jpg",
+}
+
+
+def cover(game_id):
+    """(imagen, tipo) de la portada, o None si no hay."""
+    try:
+        if game_id in COVERS:
+            with open(GAMES_DIR + COVERS[game_id], "rb") as f:
+                return f.read(), "image/png" if COVERS[game_id].endswith("png") else "image/jpeg"
+        if game_id == "openarena":
+            with zipfile.ZipFile(GAMES_DIR + "openarena/baseoa/pak1-maps.pk3") as z:
+                return z.read("levelshots/oasago2.jpg"), "image/jpeg"
+        wad = next((g["wad"] for g in catalog() if g["id"] == game_id and "wad" in g), None)
+        return (_doom_title(wad), "image/png") if wad else None
+    except (OSError, KeyError, ValueError, IndexError, struct.error, zipfile.BadZipFile):
+        return None
+
+
+@functools.lru_cache(maxsize=4)
+def _doom_title(wad):
+    """La pantalla de título que trae un Doom, convertida a PNG."""
+    with open(wad, "rb") as f:
+        _, count, start = struct.unpack("<4sii", f.read(12))
+        f.seek(start)
+        table, lumps = f.read(16 * count), {}
+        for at, size, name in struct.iter_unpack("<ii8s", table):
+            lumps[name.rstrip(b"\0")] = at, size
+
+        def lump(name):
+            f.seek(lumps[name][0])
+            return f.read(lumps[name][1])
+        pic, palette = lump(b"TITLEPIC"), lump(b"PLAYPAL")[:768]
+    if pic.startswith(b"\x89PNG"):
+        return pic
+    # Formato de Doom: por columnas, y cada columna en tramos de píxeles
+    width, height = struct.unpack("<HH", pic[:4])
+    rows = [bytearray(width) for _ in range(height)]
+    for x in range(width):
+        at = struct.unpack_from("<I", pic, 8 + 4 * x)[0]
+        while pic[at] != 255:
+            top, size = pic[at], pic[at + 1]
+            for i in range(min(size, height - top)):
+                rows[top + i][x] = pic[at + 3 + i]
+            at += size + 4
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 3, 0, 0, 0))
+            + chunk(b"PLTE", palette) + chunk(b"IDAT", zlib.compress(b"".join(b"\0" + r for r in rows)))
+            + chunk(b"IEND", b""))
 
 
 class Keyboard:

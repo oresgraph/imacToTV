@@ -79,13 +79,19 @@ Scan the **QR code** on the home screen with your phone's camera. You can also o
 
 | Tab | What it's for |
 |---|---|
-| Control | Arrows, OK, Back, Home and full screen. Hold an arrow to repeat it |
+| Control | Arrows, OK, Back and full screen. Hold an arrow to repeat it |
 | Pointer | Move the mouse and click. Scroll with the strip on the right or with two fingers |
 | Keyboard | Type searches |
 | Send | Paste a link from any app to watch it on the TV |
 
-Always at hand: what's playing, your apps, play/pause, ±10 seconds and volume. When you change the
+Always at hand: Home, what's playing, your apps, play/pause, ±10 seconds and volume (with − and + at both ends). When you change the
 volume, the TV shows the percentage on top of whatever is on screen.
+
+On the TV, the **down** arrow opens **all your apps** in full screen; up or Back returns to the row. The background
+changes with each app, using the same photos as the screen saver. In the games menu, it is each game's cover.
+
+**100% volume** is 60% of the real level, because the iMac's speakers distort above that. To change it, set
+`TV_VOLUME_MAX=80` (or any level) in `/home/tv/.config/tv-casera.env` and restart the TV.
 
 **Settings** (the sliders button) are saved on the iMac and apply right away:
 

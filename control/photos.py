@@ -79,8 +79,10 @@ def replace(photo_id, data):
 
 
 def read(photo_id):
+    """Una foto propia (por su id) o una de internet ya guardada (por su nombre)."""
+    web = re.fullmatch(r"[a-z]+-\d+\.jpg", photo_id)
     try:
-        with open(_path(photo_id), "rb") as f:
+        with open(os.path.join(WEB, photo_id) if web else _path(photo_id), "rb") as f:
             return f.read()
     except OSError:
         raise ValueError("No existe") from None
@@ -91,6 +93,19 @@ def delete(photo_id):
         os.remove(_path(photo_id))
     except FileNotFoundError:
         raise ValueError("No existe") from None
+
+
+def backgrounds(source):
+    """Fondos para el inicio de la tele: los mismos del protector, o los que haya."""
+    own = [{"url": "/api/photos/" + i, "credit": ""} for i in mine()]
+    web = []
+    for name in _files(WEB):
+        try:
+            with open(os.path.join(WEB, name[:-4] + ".json"), encoding="utf-8") as f:
+                web.append({"url": "/api/photos/" + name, "credit": json.load(f)})
+        except (OSError, ValueError):
+            pass  # sin su autor no se muestra
+    return {"mine": own, "web": web}.get(source) or own + web
 
 
 # ------------------------------------------------------------------- internet

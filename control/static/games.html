@@ -9,6 +9,10 @@
   body { background:#07080d; color:#f4f5f8; font-family:"Noto Sans Display","Noto Sans",system-ui,sans-serif; cursor:default; }
   [hidden] { display:none !important; }
   #menu { height:100%; padding:6vh 7vh; display:grid; grid-template:auto 1fr auto / 1fr auto; gap:3vh 7vh; background:radial-gradient(90vw 100vh at 72% 0%,#13a37f,#0b3b46 45%,#07080d 82%); }
+  #menu { position:relative; } #menu > * { position:relative; }
+  #menu .cover { position:absolute; inset:0; opacity:0; transition:opacity .4s; background:center/cover; }
+  #menu .cover::after { content:""; position:absolute; inset:0; background:linear-gradient(to top,rgba(7,8,13,.9),rgba(7,8,13,.25) 62%),linear-gradient(to right,rgba(7,8,13,.7),transparent 55%); }
+  #menu .cover.on { opacity:1; }
   #menu h1 { font-size:8vh; line-height:1; letter-spacing:-.02em; }
   #hint { font-size:2.8vh; color:#dcdee7; margin-top:1.8vh; }
   .phone { grid-row:1/3; grid-column:2; width:38vh; background:rgba(10,12,18,.72); border-radius:3vh; padding:2.6vh; text-align:center; align-self:start; }
@@ -43,6 +47,7 @@
 </head>
 <body>
 <div id="menu">
+  <div class="cover"></div><div class="cover"></div>
   <div><h1>Juegos</h1><p id="hint" data-dyn></p></div>
   <aside class="phone"><div id="qr" data-dyn></div><h2>Escanea para jugar</h2><p id="addr" data-dyn></p><p id="code" data-dyn></p></aside>
   <div id="players" data-dyn></div>
@@ -291,11 +296,41 @@ function bar(list, right) {
 }
 function big(text) { g.fillStyle = 'rgba(5,6,10,.55)'; g.fillRect(0, 80, 1280, 640); g.fillStyle = '#fff'; g.font = '800 200px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 640, 400); }
 
+// ---- Portadas de los juegos propios
+function triviaArt(a) {
+  a.textAlign = 'center'; a.textBaseline = 'middle';
+  for (const [x, y, size, turn, alpha] of [[960, 300, 560, .16, .95], [610, 190, 230, -.3, .3], [1190, 560, 260, .4, .3], [660, 560, 170, .25, .22], [300, 330, 300, -.15, .16], [1180, 110, 130, -.2, .25]]) {
+    a.save(); a.translate(x, y); a.rotate(turn); a.globalAlpha = alpha; a.fillStyle = '#fff'; a.font = `800 ${size}px ` + FONT; a.fillText('?', 0, 0); a.restore();
+  }
+}
+function snakeArt(a) {
+  const S = 64;
+  a.fillStyle = 'rgba(0,0,0,.16)';
+  for (let y = 0; y < 12; y++) for (let x = y % 2; x < 20; x += 2) a.fillRect(x * S, y * S, S, S);
+  const snake = (color, cells) => {
+    const p = ([x, y]) => [x * S + S / 2, y * S + S / 2];
+    a.strokeStyle = color; a.lineWidth = S * .8; a.lineCap = a.lineJoin = 'round';
+    a.beginPath(); cells.forEach((c, i) => a[i ? 'lineTo' : 'moveTo'](...p(c))); a.stroke();
+    const [x, y] = p(cells.at(-1)); a.fillStyle = '#0b0c11';
+    for (const d of [-13, 13]) { a.beginPath(); a.arc(x + 8, y + d, 6, 0, 7); a.fill(); }
+  };
+  snake('#ffd23f', [[7, 8], [10, 8], [10, 5], [14, 5], [14, 2], [16, 2]]);
+  snake('#4cc9f0', [[12, 9], [17, 9], [17, 6], [18, 6]]);
+  for (const [x, y] of [[18, 2], [12, 3], [8, 4]]) { a.fillStyle = '#ff5a5f'; a.beginPath(); a.arc(x * S + 32, y * S + 34, 23, 0, 7); a.fill(); a.fillStyle = '#7be07f'; a.fillRect(x * S + 30, y * S + 2, 7, 14); }
+}
+function pongArt(a) {
+  a.fillStyle = 'rgba(255,255,255,.35)';
+  for (let y = 10; y < 720; y += 60) a.fillRect(634, y, 12, 34);
+  a.fillStyle = '#fff'; a.beginPath(); a.roundRect(330, 330, 30, 190, 15); a.roundRect(1130, 130, 30, 190, 15); a.fill();
+  for (let i = 0; i < 9; i++) { a.globalAlpha = (i + 1) / 9; a.beginPath(); a.arc(700 + i * 42, 420 - i * 22, 12 + i * 2.4, 0, 7); a.fill(); }
+  a.globalAlpha = 1;
+}
+
 // ================================================================= Menú
 const GAMES = [
-  { name:'Trivia', about:'10 preguntas. Responde rápido en tu celular.', colors:['#7c4dff', '#2c1a6b'], make:Trivia },
-  { name:'Snake', about:'Come, crece y no choques. Dos minutos.', colors:['#2fae5b', '#0d4a2a'], make:Snake },
-  { name:'Pong', about:'Por equipos, o solo contra la tele. A 7 puntos.', colors:['#f0713b', '#7a260f'], make:Pong },
+  { name:'Trivia', about:'10 preguntas. Responde rápido en tu celular.', colors:['#7c4dff', '#2c1a6b'], make:Trivia, art:triviaArt },
+  { name:'Snake', about:'Come, crece y no choques. Dos minutos.', colors:['#2fae5b', '#0d4a2a'], make:Snake, art:snakeArt },
+  { name:'Pong', about:'Por equipos, o solo contra la tele. A 7 puntos.', colors:['#f0713b', '#7a260f'], make:Pong, art:pongArt },
   { name:'Salir', about:'Volver a la pantalla de inicio.', colors:['#4a4f60', '#1f222c'] },
 ];
 function paintTiles() {
@@ -303,8 +338,38 @@ function paintTiles() {
   $('tiles').className = GAMES.length > 8 ? 'many six' : GAMES.length > 4 ? 'many' : '';
   $('tiles').replaceChildren(...GAMES.map((x, i) => {
     const b = el('button', i === pickIndex ? 'on' : ''); b.style.setProperty('--a', x.colors[0]); b.style.setProperty('--b', x.colors[1]);
-    b.append(el('b', '', t(x.name)), el('span', '', t(x.about))); b.onclick = () => { pickIndex = i; paintTiles(); choose(); }; return b;
+    b.append(el('b', '', t(x.name)), el('span', '', t(x.about))); b.onclick = () => { pickIndex = i; paintTiles(); choose(); };
+    b.onmousemove = () => { if (pickIndex !== i) { pickIndex = i; paintTiles(); } }; return b;
   }));
+  paintCover();
+}
+// ---- Fondo: la portada del juego elegido. Las de los instalados vienen de sus propios archivos
+const covers = [...document.querySelectorAll('.cover')];
+let coverOf, coverTurn = 0, coverWait;
+function paintCover() {
+  const x = GAMES[pickIndex];
+  if (x === coverOf) return;
+  coverOf = x; const mine = ++coverTurn;
+  clearTimeout(coverWait);
+  coverWait = setTimeout(async () => {
+    let url = '';
+    if (x.art) url = x.drawn ??= drawArt(x);
+    else if (x.id) {
+      const img = new Image(); img.src = '/api/game/cover?id=' + encodeURIComponent(x.id);
+      try { await img.decode(); url = img.src; } catch (e) {}
+    }
+    if (mine !== coverTurn) return;
+    const next = covers.find(c => !c.classList.contains('on')) || covers[0];
+    next.style.background = url ? `center/cover url("${url}")` : `radial-gradient(90vw 100vh at 72% 0%,${x.colors[0]},${x.colors[1]} 45%,#07080d 82%)`;
+    covers.forEach(c => c.classList.toggle('on', c === next));
+  }, 120);
+}
+function drawArt(x) {
+  const c = document.createElement('canvas'), a = c.getContext('2d'), bg = a.createLinearGradient(0, 0, 1280, 720);
+  c.width = 1280; c.height = 720;
+  bg.addColorStop(0, x.colors[1]); bg.addColorStop(1, x.colors[0]); a.fillStyle = bg; a.fillRect(0, 0, 1280, 720);
+  x.art(a);
+  return c.toDataURL('image/jpeg', .9);
 }
 const host = () => active()[0];
 function paintPlayers() {

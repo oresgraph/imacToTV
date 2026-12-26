@@ -282,19 +282,44 @@ def _run(*args):
     return subprocess.run(args, check=False, timeout=5, capture_output=True, text=True).stdout
 
 
+# Los parlantes de la iMac saturan antes de su máximo: este nivel real es el 100 % que se muestra
+VOLUME_MAX = max(10, min(100, int(os.environ.get("TV_VOLUME_MAX") or 60)))
+volume_lock = threading.RLock()
+last_volume = None  # lo último que se pidió: el sistema redondea y podría devolver un punto menos
+
+
+def _real_volume(percent):
+    return round(percent * VOLUME_MAX / 100)
+
+
+def _set_volume(percent):
+    global last_volume
+    if shutil.which("wpctl"):
+        _run("wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", f"{_real_volume(percent)}%")
+    else:
+        _run("pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{_real_volume(percent)}%")
+    last_volume = percent
+
+
 def get_volume():
-    """Devuelve (porcentaje, silenciado)."""
+    """Devuelve (porcentaje, silenciado). El 100 % es VOLUME_MAX del nivel real."""
     if shutil.which("wpctl"):
         out = _run("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")  # "Volume: 0.45 [MUTED]"
         m = re.search(r"([\d.]+)", out)
-        percent, muted = (round(float(m.group(1)) * 100) if m else None), "MUTED" in out
+        real, muted = (round(float(m.group(1)) * 100) if m else None), "MUTED" in out
     else:
         m = re.search(r"(\d+)%", _run("pactl", "get-sink-volume", "@DEFAULT_SINK@"))
-        percent = int(m.group(1)) if m else None
+        real = int(m.group(1)) if m else None
         muted = "yes" in _run("pactl", "get-sink-mute", "@DEFAULT_SINK@")
-    if percent is None:
+    if real is None:
         raise RuntimeError("no encontré la salida de audio")
-    return percent, muted
+    with volume_lock:
+        if real > VOLUME_MAX:  # quedó más alto de antes, o lo subió otro programa
+            _set_volume(100)
+            return 100, muted
+        if last_volume is not None and _real_volume(last_volume) == real:
+            return last_volume, muted
+    return round(real * 100 / VOLUME_MAX), muted
 
 
 def volume(action, value=None):
@@ -302,22 +327,19 @@ def volume(action, value=None):
     if action not in ("up", "down", "mute", "set"):
         raise ValueError("Acción de volumen desconocida")
     if shutil.which("wpctl"):
-        sink, prog = "@DEFAULT_AUDIO_SINK@", ("wpctl",)
-        mute, level = ("set-mute", sink), ("set-volume", "-l", "1.0", sink)
-        up, down = "5%+", "5%-"
+        mute = ("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@")
     else:
-        sink, prog = "@DEFAULT_SINK@", ("pactl",)
-        mute, level = ("set-sink-mute", sink), ("set-sink-volume", sink)
-        up, down = "+5%", "-5%"
-    if action == "mute":
-        _run(*prog, *mute, "toggle")
-    else:
-        if action != "down":
-            _run(*prog, *mute, "0")
-        target = f"{max(0, min(100, int(value or 0)))}%" if action == "set" else \
-            {"up": up, "down": down}[action]
-        _run(*prog, *level, target)
-    return get_volume()
+        mute = ("pactl", "set-sink-mute", "@DEFAULT_SINK@")
+    with volume_lock:
+        if action == "mute":
+            _run(*mute, "toggle")
+        else:
+            if action != "down":
+                _run(*mute, "0")
+            target = int(value or 0) if action == "set" else \
+                get_volume()[0] + (5 if action == "up" else -5)
+            _set_volume(max(0, min(100, target)))
+        return get_volume()
 
 
 class VolumeOverlay:
@@ -915,7 +937,7 @@ class Handler(BaseHTTPRequestHandler):
             if action == "stream" and self.command == "GET":
                 player = query.get("id", [""])[0]
                 return self._events(lambda write: room.stream_player(player, write))
-            if action in ("tv", "send", "list", "start"):
+            if action in ("tv", "send", "list", "start", "cover"):
                 if not self._authed(query):
                     return self._json(401, {"ok": False, "error": "PIN incorrecto"})
                 if action == "tv" and self.command == "GET":
@@ -923,6 +945,9 @@ class Handler(BaseHTTPRequestHandler):
                 if action == "list" and self.command == "GET":
                     return self._json(200, [{k: g[k] for k in ("id", "name", "about", "colors")}
                                             for g in native.catalog()])
+                if action == "cover" and self.command == "GET":
+                    cover = native.cover(query.get("id", [""])[0])
+                    return self._send(200, *cover) if cover else self._json(404, {"ok": False, "error": "No existe"})
                 if self.command == "POST" and action == "start":
                     native.runner.start(data.get("id"), room.roster())
                     return self._json(200, {"ok": True})
@@ -967,6 +992,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, system.info())
             if path == "/api/settings" and self.command == "GET":
                 return self._json(200, {**settings.load(), "airplay_ready": mirror.ready()})
+            if path == "/api/backgrounds" and self.command == "GET":
+                return self._json(200, photos.backgrounds(settings.load()["saver_source"]))
             if path == "/api/photos" and self.command == "GET":
                 return self._json(200, photos.mine())
             if path.startswith("/api/photos/"):

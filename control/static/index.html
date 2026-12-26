@@ -68,8 +68,8 @@
   .dock { background:var(--card); border-radius:22px; padding:10px; display:flex; flex-direction:column; gap:8px; }
   .dock .play { flex:1.5; }
   .vol { display:flex; align-items:center; gap:4px; }
-  .vol button { width:48px; background:none; flex:none; }
-  .vol output { width:46px; text-align:right; font-size:14px; font-variant-numeric:tabular-nums; }
+  .vol button { width:42px; padding:0; background:none; flex:none; }
+  .vol output { width:42px; text-align:right; font-size:14px; font-variant-numeric:tabular-nums; }
   input[type=range] { flex:1; min-width:0; height:48px; margin:0; background:none; -webkit-appearance:none; appearance:none; touch-action:none; }
   input[type=range]::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:linear-gradient(90deg,#fff var(--v,0%),#454a59 var(--v,0%)); }
   input[type=range]::-moz-range-track { height:8px; border-radius:4px; background:linear-gradient(90deg,#fff var(--v,0%),#454a59 var(--v,0%)); }
@@ -78,6 +78,7 @@
   .muted input[type=range] { opacity:.45; }
 
   footer { display:flex; margin:0 -16px; padding:0 8px calc(env(safe-area-inset-bottom) + 6px); flex:none; }
+  footer [role=tablist] { flex:4; display:flex; }
   footer button { flex:1; background:none; flex-direction:column; gap:2px; font-size:12px; color:var(--mute); min-height:54px; }
   footer [aria-selected=true] { color:#fff; font-weight:600; }
 
@@ -125,12 +126,14 @@
   <symbol id="up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></symbol><symbol id="down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
   <symbol id="left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="back" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2" transform="translate(0 -2)"/></symbol>
+  <symbol id="film" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M2.5 9.7H7M2.5 14.3H7M17 9.7h4.5M17 14.3h4.5"/></symbol><symbol id="gamepad" viewBox="0 0 24 24"><path d="M7 7.5h10a5 5 0 0 1 4.9 6l-.6 2.8a2.3 2.3 0 0 1-4 .9L15.4 15H8.6l-1.9 2.2a2.3 2.3 0 0 1-4-.9l-.6-2.8A5 5 0 0 1 7 7.5zM7.5 9.8v3M6 11.3h3M15.3 10.3h.01M17.3 12.3h.01"/></symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
   <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
   <symbol id="rew" viewBox="0 0 24 24"><path d="M4 5v5h5M4.5 10a8 8 0 1 1-.4 4"/></symbol>
   <symbol id="fwd" viewBox="0 0 24 24"><path d="M20 5v5h-5M19.5 10a8 8 0 1 0 .4 4"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="vol" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
   <symbol id="power" viewBox="0 0 24 24"><path d="M12 3v9M6.5 7a8 8 0 1 0 11 0"/></symbol>
@@ -152,7 +155,7 @@
   <div id="bar"><i></i></div>
   <nav aria-label="Aplicaciones"><div id="apps" data-dyn></div></nav>
 
-  <button id="playBtn" class="pri" hidden>🎮 <span>Usar este celular como mando</span></button>
+  <button id="playBtn" class="pri" hidden><svg class="i"><use href="#gamepad"/></svg><span>Usar este celular como mando</span></button>
 
   <div id="zoom" class="row" hidden>
     <button data-zoom="out" aria-label="Reducir la página">A−</button>
@@ -171,7 +174,6 @@
       </div></div>
       <div class="row">
         <button data-cmd="back"><svg class="i"><use href="#back"/></svg>Atrás</button>
-        <button data-open="home"><svg class="i"><use href="#home"/></svg>Inicio</button>
         <button data-key="fullscreen" aria-label="Pantalla completa"><svg class="i"><use href="#full"/></svg>Pantalla</button>
       </div>
     </section>
@@ -217,16 +219,21 @@
     </div>
     <div class="vol" id="volBox">
       <button id="muteBtn" data-dyn aria-label="Silenciar"><svg class="i"><use href="#vol"/></svg></button>
+      <button data-vol="-5" data-hold data-dyn aria-label="Bajar volumen"><svg class="i"><use href="#minus"/></svg></button>
       <input id="volume" type="range" min="0" max="100" value="0" aria-label="Volumen">
+      <button data-vol="5" data-hold data-dyn aria-label="Subir volumen"><svg class="i"><use href="#plus"/></svg></button>
       <output id="volText" data-dyn>–</output>
     </div>
   </div>
 
-  <footer role="tablist">
+  <footer>
+    <button data-open="home"><svg class="i"><use href="#home"/></svg>Inicio</button>
+    <div role="tablist">
     <button role="tab" data-view="control" aria-selected="true"><svg class="i"><use href="#pad-i"/></svg>Control</button>
     <button role="tab" data-view="mouse" aria-selected="false"><svg class="i"><use href="#mouse"/></svg>Puntero</button>
     <button role="tab" data-view="keys" aria-selected="false"><svg class="i"><use href="#keys"/></svg>Teclado</button>
     <button role="tab" data-view="send" aria-selected="false"><svg class="i"><use href="#send"/></svg>Enviar</button>
+    </div>
   </footer>
 </div>
 
@@ -336,10 +343,11 @@ function action(b) {
   const d = b.dataset;
   if (d.key) return cmd('key', { key:d.key });
   if (d.seek) return cmd('seek', { seconds:+d.seek }).then(soon);
+  if (d.vol) return stepVolume(+d.vol);
   if (d.open) return api('/api/open', { target:d.open }).then(soon);
   if (d.cmd) return cmd(d.cmd).then(soon);
 }
-all('[data-key],[data-seek],[data-open],[data-cmd]').forEach(b => {
+all('[data-key],[data-vol],[data-seek],[data-open],[data-cmd]').forEach(b => {
   if (!('hold' in b.dataset)) { b.onclick = () => { buzz(); action(b); }; return; }
   let held = 0;
   const stop = () => { held = 0; b.classList.remove('held'); };
@@ -366,10 +374,10 @@ $('#lang').onchange = e => { store.set('tvLang', e.target.value); start(); };
 
 function show(view) {
   all('main > .view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view));
-  all('footer button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
+  all('footer [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
   store.set('tvView', view);
 }
-all('footer button').forEach(b => b.onclick = () => { buzz(); show(b.dataset.view); });
+all('footer [role=tab]').forEach(b => b.onclick = () => { buzz(); show(b.dataset.view); });
 if (['mouse', 'keys', 'send'].includes(store.get('tvView'))) show(store.get('tvView'));
 
 const typeText = enter => { const text = $('#text').value; if (text || enter) cmd('type', { text, enter }).then(j => { if (j.ok) { $('#text').value = ''; toast(t('Escrito en la TV')); } }); };
@@ -388,13 +396,16 @@ function paintVolume(v, muted) {
   icon($('#muteBtn'), muted ? 'mute' : 'vol');
   $('#muteBtn').setAttribute('aria-label', t(muted ? 'Activar el sonido' : 'Silenciar'));
 }
-$('#volume').oninput = async e => {
-  volNext = +e.target.value; volTouched = Date.now(); paintVolume(volNext, false);
+async function setVolume(v) {
+  volNext = v; volTouched = Date.now(); paintVolume(volNext, false);
   if (volBusy) return;
   volBusy = true;
   while (volNext !== null) { const value = volNext; volNext = null; await cmd('volume', { action:'set', value }); }
   volBusy = false;
-};
+}
+$('#volume').oninput = e => setVolume(+e.target.value);
+const stepVolume = by => $('#volText').textContent === '–' ? cmd('volume', { action:by > 0 ? 'up' : 'down' }).then(refresh)  // aún no se sabe el nivel
+  : setVolume(Math.max(0, Math.min(100, +$('#volume').value + by)));
 $('#muteBtn').onclick = () => { buzz(); cmd('volume', { action:'mute' }).then(() => { volTouched = 0; refresh(); }); };
 
 const pointerSpeed = () => +store.get('tvSpeed') || 1;
@@ -619,7 +630,8 @@ async function start() {
       $('#apps').replaceChildren(...apps.map(a => {
         const b = document.createElement('button'), mark = document.createElement('b'), name = document.createElement('span');
         b.dataset.id = a.id; b.style.setProperty('--a', a.colors[0]); b.style.setProperty('--b', a.colors[1]);
-        if (a.mark === 'cast') mark.innerHTML = '<svg class="i"><use href="#send"/></svg>'; else mark.textContent = a.mark;
+        const icon = { cast:'send', film:'film', pad:'gamepad' }[a.mark];
+        if (icon) mark.innerHTML = `<svg class="i"><use href="#${icon}"/></svg>`; else mark.textContent = a.mark;
         if (a.mark.length > 4) mark.style.fontSize = '16px';
         name.textContent = t(a.name); b.append(mark, name);
         b.onclick = () => { buzz(); api('/api/open', { target:a.id }, !a.cmd).then(soon); };
