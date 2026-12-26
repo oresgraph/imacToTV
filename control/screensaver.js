@@ -61,13 +61,13 @@
     };
     const paint = group => {
       const server = icon('server');
-      css(server, { color: 'var(--server)' });
+      css(server, { color: '#b768f5' });
       panel.replaceChildren(server, ...group.map(d => {
         const el = css(document.createElement('div'), { display: 'flex', 'align-items': 'center', gap: '.2em' });
         const name = d.icon ? icon(d.icon) : css(document.createElement('span'), { font: '800 .74em/1 ' + font, 'letter-spacing': '0' });
         if (d.label) name.textContent = d.label;
         const value = document.createElement('span'), unit = css(document.createElement('span'), { 'font-size': '.5em', 'font-weight': '500', opacity: '.65', 'margin-left': '.3em', 'letter-spacing': '0' });
-        css(name, { color: d.warn ? 'var(--warn)' : 'var(--ok)' });
+        css(name, { color: d.warn ? '#ffb340' : '#6fd672' });
         value.textContent = d.value; unit.textContent = d.unit; if (d.unit) value.append(unit);
         el.append(name, value);
         return el;
@@ -113,6 +113,10 @@
       const day = now.toLocaleDateString(o.lang, { ...zone, weekday: 'long', day: 'numeric', month: 'long' });
       // Mientras se ven los datos, la hora pasa a la línea de abajo
       date.textContent = (view ? digits.textContent + (half.textContent && ' ' + half.textContent) + '  ·  ' : '') + day[0].toUpperCase() + day.slice(1);
+      // Los datos van sobre un vidrio oscuro cuando hay foto: con tantos colores no se leerían
+      const glass = view && s.light;
+      css(text, { padding: glass ? '2vh 3.4vh 2.6vh' : '0', 'border-radius': '3vh', background: glass ? 'rgba(10,12,18,.68)' : 'none',
+        'backdrop-filter': glass ? 'blur(2.4vh)' : 'none' });
       // Cambia de lugar cada minuto para no dejar marca en la pantalla
       const w = text.offsetWidth, h = text.offsetHeight, edge = innerHeight * .06;
       const spots = Array.from({ length: s.light ? 60 : 1 }, () => {
@@ -123,9 +127,7 @@
       // Sobre una foto, uno de los lugares donde mejor se lee, con letras blancas u oscuras
       if (s.light) spots.sort((a, b) => b.contrast - a.contrast);
       const spot = spots[Math.floor(Math.random() * Math.min(spots.length, 6))];
-      const dark = spot.color === '#14161c';  // letras oscuras: los colores también
-      css(text, { left: spot.x + 'px', top: spot.y + 'px', color: view && !s.light ? '#f4f5f8' : spot.color,
-        '--ok': dark ? '#0b5c22' : '#6fd672', '--server': dark ? '#5a16a8' : s.light ? '#d09bff' : '#b768f5', '--warn': dark ? '#8f2a00' : '#ffb340' });
+      css(text, { left: spot.x + 'px', top: spot.y + 'px', color: view ? '#f4f5f8' : spot.color });
     };
     document.documentElement.append(box);
     try { box.showPopover(); } catch (e) {}
@@ -186,10 +188,10 @@
       s.style(true);
       s.text.animate([{ opacity: 0 }, { opacity: 1 }], 1200);
       c.animate([{ opacity: 0 }, { opacity: 1 }], 1200).onfinish = () => old?.remove();
-    }).catch(() => {});
+    }).catch(e => { s.error = String(e); });
   }
   const playing = [...document.querySelectorAll('video,audio')].some(v => !v.paused && !v.ended && v.readyState > 2);
   return { idle: (performance.now() - s.last) / 1000,
-    touched: s.input === undefined ? null : (performance.now() - s.input) / 1000, playing, shown: !!s.box,
+    touched: s.input === undefined ? null : (performance.now() - s.input) / 1000, playing, shown: !!s.box, photo: !!s.photo,
     visible: document.visibilityState === 'visible' };
 }

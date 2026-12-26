@@ -465,6 +465,7 @@ class ScreenSaver:
         self.next_photo = 0
         self.album = photos.Album()
         self.facts, self.next_facts = [], 0
+        self.sent = 0  # cuándo se mandó la última foto
         self.soon = threading.Event()
         threading.Thread(target=self._loop, daemon=True).start()
 
@@ -550,7 +551,10 @@ class ScreenSaver:
         show = bool(found) and (self.forced is not None or 0 < limit <= now - self.active)
         if show:
             photo = None
-            if cfg["saver_source"] != "black" and now >= self.next_photo:
+            # Recién abierto Chrome, a veces la foto se pierde: si no llegó, se manda otra
+            lost = self.shown and not any(p["photo"] for p in found) and now >= self.sent + 3
+            if cfg["saver_source"] != "black" and (now >= self.next_photo or lost):
+                self.sent = now
                 photo = self.album.next(cfg)
                 self.next_photo = now + (cfg["saver_seconds"] if photo else 5)
                 self.album.refresh(cfg)
