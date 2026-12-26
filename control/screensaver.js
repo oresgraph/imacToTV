@@ -96,7 +96,10 @@
       const changed = JSON.stringify(list) !== JSON.stringify(groups);
       groups = list;
       if (view > list.length) show(0);
-      else if (view && changed) paint(groups[view - 1]);
+      else if (view && changed) {
+        paint(groups[view - 1]);
+        if (text.getBoundingClientRect().right > innerWidth * .98) tick(true);  // creció y ya no cabe ahí
+      }
     };
     time.append(digits, half); text.append(time, panel, date); inside.append(text, credit);
     const zone = o.timezone ? { timeZone: o.timezone } : {};
