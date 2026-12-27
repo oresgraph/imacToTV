@@ -16,38 +16,56 @@
   html,body { height:100%; overscroll-behavior:none; }
   body { background:var(--bg); color:var(--fg); font:16px/1.35 system-ui,-apple-system,Roboto,sans-serif; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   #playBtn { flex:none; }
-  #app { height:100dvh; max-width:480px; margin:auto; display:flex; flex-direction:column; gap:12px; padding:calc(env(safe-area-inset-top) + 12px) 16px 0; background:linear-gradient(var(--app),transparent 240px); transition:background .3s; }
+  #app { height:100dvh; max-width:480px; margin:auto; display:flex; flex-direction:column; gap:10px; padding:calc(env(safe-area-inset-top) + 10px) 12px 0; background:radial-gradient(120% 300px at 50% -60px,var(--app),transparent); }
   button { font:inherit; color:inherit; background:var(--btn); border:0; border-radius:16px; min-height:48px; cursor:pointer; touch-action:manipulation; display:flex; align-items:center; justify-content:center; gap:8px; }
   button:active, button.held { background:var(--press); }
   button:focus-visible, input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  input[type=text]:focus-visible { outline-offset:-2px; }
   button.pri { background:var(--acc); color:#06132e; font-weight:700; }
   button.danger { background:#e5484d; color:#fff; font-weight:700; }
   svg.i { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
   input[type=text],input[type=url] { width:100%; min-width:0; height:52px; font:inherit; color:inherit; background:var(--card); border:1px solid #6b7182; border-radius:16px; padding:0 16px; user-select:text; -webkit-user-select:text; }
 
-  header { display:flex; align-items:center; gap:12px; }
+  header { display:flex; align-items:center; gap:4px; padding-left:4px; }
   .now { flex:1; min-width:0; }
-  #title { font-size:18px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #sub { font-size:14px; color:#c8ccd8; font-variant-numeric:tabular-nums; }
-  header button { width:48px; background:#0006; border-radius:50%; }
-  #bar { height:4px; border-radius:2px; background:#fff3; overflow:hidden; visibility:hidden; }
+  #title { font-size:17px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #sub { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#c8ccd8; font-variant-numeric:tabular-nums; }
+  header button { width:44px; min-height:44px; background:none; border-radius:50%; } header svg.i { width:22px; height:22px; }
+  #bar { height:3px; margin:-4px 4px -3px; border-radius:2px; background:#fff3; overflow:hidden; visibility:hidden; }
   #bar i { display:block; height:100%; width:0; background:#fff; }
 
-  #apps { display:flex; gap:10px; overflow-x:auto; margin:0 -16px; padding:2px 16px; scrollbar-width:none; flex:none; }
+  /* Apps: una tira que se desliza, y una hoja que baja con todas en cuadrícula */
+  nav { display:flex; gap:8px; flex:none; }
+  #apps { flex:1; min-width:0; display:flex; gap:8px; overflow-x:auto; margin-left:-12px; padding-left:12px; scrollbar-width:none; touch-action:pan-x; -webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),#0000); mask:linear-gradient(90deg,#000 calc(100% - 28px),#0000); }
+  #apps::after { content:""; flex:0 0 20px; }
   #apps::-webkit-scrollbar { display:none; }
-  #apps button { flex:none; width:74px; min-height:0; background:none; flex-direction:column; gap:5px; border-radius:14px; font-size:12px; color:#d5d8e2; }
-  #apps b { width:74px; height:50px; border-radius:14px; display:grid; place-items:center; color:#fff; font-size:19px; letter-spacing:-.02em; background:linear-gradient(135deg,var(--a),var(--b)); }
-  #apps span { max-width:74px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #apps .on b { box-shadow:0 0 0 2px var(--bg),0 0 0 4px #fff; }
+  .app { background:linear-gradient(135deg,var(--a),var(--b)); color:#fff; }
+  .app:active { filter:brightness(1.25); background:linear-gradient(135deg,var(--a),var(--b)); }
+  .app b { display:grid; place-items:center; font-size:16px; letter-spacing:-.02em; }
+  #apps .app { flex:none; width:66px; min-height:44px; border-radius:14px; padding:0; }
+  #apps .app span { display:none; }
+  .app.on { box-shadow:inset 0 0 0 2px #fff; }
+  #allApps { flex:none; width:44px; min-height:44px; border-radius:14px; background:#ffffff1f; }
+  #appBox { width:100%; max-width:480px; max-height:100dvh; margin:0 auto auto; padding:calc(env(safe-area-inset-top) + 14px) 16px 0; border-radius:0 0 30px 30px; overflow-y:auto; }
+  #appBox[open] { animation:drop .24s cubic-bezier(.2,.8,.2,1); }
+  @keyframes drop { from { transform:translateY(-60%); opacity:0; } }
+  #appGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+  #appGrid .app { flex-direction:column; align-items:flex-start; justify-content:space-between; min-width:0; min-height:0; height:clamp(74px,12.5dvh,100px); padding:11px 12px; border-radius:20px; }
+  #appGrid .app b { font-size:23px; line-height:28px; } #appGrid svg.i { width:28px; height:28px; }
+  #appGrid .app span { max-width:100%; font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:359px) { #appGrid .app { padding:10px; } #appGrid .app span { font-size:12px; letter-spacing:-.02em; } }
+  #appClose { width:100%; min-height:48px; background:none; color:var(--mute); touch-action:none; }
 
-  main { flex:1; min-height:0; display:flex; }
+  main { flex:1; min-height:0; display:flex; position:relative; }
   .view { flex:1; min-width:0; display:none; flex-direction:column; gap:12px; overflow-y:auto; }
   .view.on { display:flex; }
-  #zoom[hidden] { display:none; } #zoom button { min-height:42px; padding:8px; font-size:17px; }
+  /* Tamaño de la página: solo aparece en los sitios web, encima del puntero */
+  #zoom { position:absolute; z-index:1; top:10px; left:50%; transform:translateX(-50%); display:flex; background:#0b0c11cc; border-radius:22px; }
+  #zoom button { min-height:44px; min-width:48px; padding:0 8px; background:none; font-size:15px; }
   .row { display:flex; gap:10px; } .row > * { flex:1; }
 
   .stage { flex:1; min-height:0; display:grid; place-items:center; container-type:size; }
-  .dpad { position:relative; width:min(100cqw,100cqh,300px); aspect-ratio:1; border-radius:50%; background:var(--card); overflow:hidden; }
+  .dpad { position:relative; width:min(100cqw,100cqh,340px); aspect-ratio:1; border-radius:50%; background:var(--card); overflow:hidden; }
   .dpad button { position:absolute; background:none; border-radius:0; min-height:0; }
   .dpad button:active, .dpad button.held { background:var(--press); }
   .dpad [data-key=up] { inset:0 22% 66% 22%; } .dpad [data-key=down] { inset:66% 22% 0 22%; }
@@ -56,30 +74,39 @@
   .dpad .ok { inset:33%; border-radius:50%; background:#f3f4f7; color:#0b0c11; font-size:20px; font-weight:700; }
   .dpad .ok:active { background:#c5c9d6; }
 
-  .padbox { flex:1; min-height:120px; display:flex; gap:10px; }
-  #pad, #wheel { background:var(--card); border-radius:22px; touch-action:none; display:grid; place-items:center; text-align:center; color:var(--mute); font-size:14px; }
-  #pad { flex:1; padding:16px; } #wheel { width:56px; }
-  #pad.down, #wheel.down { background:#1e212b; }
+  /* Puntero: toda la superficie libre */
+  #v-mouse { overflow:hidden; }
+  #pad { flex:1; min-height:100px; position:relative; overflow:hidden; border-radius:30px; touch-action:none; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:20px; text-align:center; color:#b4b9c8; font-size:14px;
+    background:radial-gradient(circle,#ffffff17 1px,transparent 1.5px) 50% 50%/24px 24px,linear-gradient(160deg,#1c1f29,#13151c); box-shadow:inset 0 0 0 1px #ffffff14; }
+  #pad p { transition:opacity .2s; pointer-events:none; } #pad.down p, #pad.known p { opacity:0; }
+  #touch { position:absolute; left:0; top:0; width:220px; height:220px; margin:-110px; border-radius:50%; background:radial-gradient(circle,#ffffff38,transparent 68%); opacity:0; transition:opacity .25s; pointer-events:none; }
+  #pad.down #touch { opacity:1; transition:none; }
+  #ring { position:absolute; left:0; top:0; width:64px; height:64px; margin:-32px; border-radius:50%; border:2px solid #fff; opacity:0; pointer-events:none; }
+  #scrollMark { position:absolute; right:14px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:14px; padding:14px 8px; border-radius:22px; background:#f3f4f7; color:#0b0c11; opacity:0; transition:opacity .15s; pointer-events:none; }
+  #pad.scroll #scrollMark { opacity:1; }
 
   .help { background:var(--card); border-radius:18px; padding:14px 16px; font-size:15px; }
   .help h2 { font-size:16px; margin-bottom:6px; } .help p { color:#c8ccd8; } .help p + p { margin-top:8px; }
   .help code { user-select:text; -webkit-user-select:text; color:var(--fg); word-break:break-all; }
 
-  .dock { background:var(--card); border-radius:22px; padding:10px; display:flex; flex-direction:column; gap:8px; }
-  .dock .play { flex:1.5; }
-  .vol { display:flex; align-items:center; gap:4px; }
-  .vol button { width:42px; padding:0; background:none; flex:none; }
-  .vol output { width:42px; text-align:right; font-size:14px; font-variant-numeric:tabular-nums; }
-  input[type=range] { flex:1; min-width:0; height:48px; margin:0; background:none; -webkit-appearance:none; appearance:none; touch-action:none; }
-  input[type=range]::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:linear-gradient(90deg,#fff var(--v,0%),#454a59 var(--v,0%)); }
-  input[type=range]::-moz-range-track { height:8px; border-radius:4px; background:linear-gradient(90deg,#fff var(--v,0%),#454a59 var(--v,0%)); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; margin-top:-9px; border-radius:50%; background:#fff; }
-  input[type=range]::-moz-range-thumb { width:26px; height:26px; border:0; border-radius:50%; background:#fff; }
+  /* Una barra fina con lo de siempre, y el volumen */
+  .dock { background:var(--card); border-radius:26px; padding:4px; flex:none; }
+  .keys, .vol { display:flex; align-items:center; }
+  .keys button { flex:1; min-width:0; min-height:46px; padding:0; background:none; border-radius:14px; font-size:14px; font-weight:600; color:#d5d8e2; }
+  .keys button:active, .keys button.held, .vol button:active, .vol button.held { background:var(--press); }
+  .keys .play { flex:0 0 46px; min-height:46px; border-radius:50%; background:#f3f4f7; color:#0b0c11; margin:0 2px; } .keys .play:active { background:#c5c9d6; }
+  .vol button { width:44px; min-height:44px; padding:0; background:none; flex:none; border-radius:14px; }
+  #muteBtn { width:36px; } #muteBtn svg { width:20px; height:20px; }
+  .vol output { width:44px; text-align:right; font-size:13px; font-variant-numeric:tabular-nums; }
+  input[type=range] { flex:1; min-width:0; height:44px; margin:0; background:none; -webkit-appearance:none; appearance:none; touch-action:none; }
+  input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:3px; background:linear-gradient(90deg,#fff var(--v,0%),#454a59 var(--v,0%)); }
+  input[type=range]::-moz-range-track { height:6px; border-radius:3px; background:linear-gradient(90deg,#fff var(--v,0%),#454a59 var(--v,0%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; margin-top:-8px; border-radius:50%; background:#fff; }
+  input[type=range]::-moz-range-thumb { width:22px; height:22px; border:0; border-radius:50%; background:#fff; }
   .muted input[type=range] { opacity:.45; }
 
-  footer { display:flex; margin:0 -16px; padding:0 8px calc(env(safe-area-inset-bottom) + 6px); flex:none; }
-  footer [role=tablist] { flex:4; display:flex; }
-  footer button { flex:1; background:none; flex-direction:column; gap:2px; font-size:12px; color:var(--mute); min-height:54px; }
+  footer { display:flex; margin-top:-4px; padding-bottom:calc(env(safe-area-inset-bottom) + 4px); flex:none; }
+  footer button { flex:1; background:none; flex-direction:column; gap:1px; padding:0; font-size:12px; color:var(--mute); min-height:48px; } footer svg.i { width:22px; height:22px; }
   footer [aria-selected=true] { color:#fff; font-weight:600; }
 
   dialog { margin:auto; width:min(340px,calc(100vw - 32px)); background:var(--card); color:inherit; border:0; border-radius:24px; padding:20px; }
@@ -117,8 +144,8 @@
   #photos button.turn { left:0; right:auto; }
   #photos button svg { width:26px; height:26px; padding:5px; border-radius:50%; background:#000b; }
   [hidden] { display:none !important; }
-  @media (max-height:620px) { #apps span { display:none; } #app { gap:8px; } }
-  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  @media (max-height:480px) { nav, footer span { display:none; } footer button { min-height:40px; } #app { gap:6px; } }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
 </style>
 </head>
 <body>
@@ -133,6 +160,8 @@
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
   <symbol id="rew" viewBox="0 0 24 24"><path d="M4 5v5h5M4.5 10a8 8 0 1 1-.4 4"/></symbol>
   <symbol id="fwd" viewBox="0 0 24 24"><path d="M20 5v5h-5M19.5 10a8 8 0 1 0 .4 4"/></symbol>
+  <symbol id="rew10" viewBox="0 0 24 24"><path d="M4 4v5h5M4.6 9a8.3 8.3 0 1 1-.7 5"/><text x="12" y="15.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">10</text></symbol>
+  <symbol id="fwd10" viewBox="0 0 24 24"><path d="M20 4v5h-5M19.4 9a8.3 8.3 0 1 0 .7 5"/><text x="12" y="15.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">10</text></symbol>
   <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="vol" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
@@ -153,18 +182,18 @@
     <button id="settings" aria-label="Configuración"><svg class="i"><use href="#gear"/></svg></button>
   </header>
   <div id="bar"><i></i></div>
-  <nav aria-label="Aplicaciones"><div id="apps" data-dyn></div></nav>
+  <nav aria-label="Aplicaciones"><div id="apps" data-dyn></div>
+    <button id="allApps" aria-label="Todas las apps" aria-haspopup="dialog"><svg class="i"><use href="#down"/></svg></button></nav>
 
   <button id="playBtn" class="pri" hidden><svg class="i"><use href="#gamepad"/></svg><span>Usar este celular como mando</span></button>
 
-  <div id="zoom" class="row" hidden>
-    <button data-zoom="out" aria-label="Reducir la página">A−</button>
-    <button data-zoom="reset" aria-label="Volver al tamaño normal" id="zoomNow" data-dyn></button>
-    <button data-zoom="in" aria-label="Ampliar la página">A+</button>
-  </div>
-
   <main>
-    <section class="view on" id="v-control">
+    <div id="zoom" hidden>
+      <button data-zoom="out" aria-label="Reducir la página">A−</button>
+      <button data-zoom="reset" aria-label="Volver al tamaño normal" id="zoomNow" data-dyn></button>
+      <button data-zoom="in" aria-label="Ampliar la página">A+</button>
+    </div>
+    <section class="view" id="v-control">
       <div class="stage"><div class="dpad">
         <button data-key="up" data-hold aria-label="Arriba"><svg class="i"><use href="#up"/></svg></button>
         <button data-key="left" data-hold aria-label="Izquierda"><svg class="i"><use href="#left"/></svg></button>
@@ -172,18 +201,14 @@
         <button data-key="down" data-hold aria-label="Abajo"><svg class="i"><use href="#down"/></svg></button>
         <button class="ok" data-key="enter">OK</button>
       </div></div>
-      <div class="row">
-        <button data-cmd="back"><svg class="i"><use href="#back"/></svg>Atrás</button>
-        <button data-key="fullscreen" aria-label="Pantalla completa"><svg class="i"><use href="#full"/></svg>Pantalla</button>
-      </div>
     </section>
 
-    <section class="view" id="v-mouse">
-      <div class="padbox">
-        <div id="pad">Desliza para mover el puntero.<br>Toca para hacer clic.</div>
-        <div id="wheel" aria-label="Desplazar la página"><svg class="i"><use href="#up"/></svg><svg class="i"><use href="#down"/></svg></div>
+    <section class="view on" id="v-mouse">
+      <div id="pad" role="button" tabindex="0" aria-label="Puntero">
+        <i id="touch"></i><i id="ring"></i>
+        <span id="scrollMark"><svg class="i"><use href="#up"/></svg><svg class="i"><use href="#down"/></svg></span>
+        <p>Desliza para mover. Toca para hacer clic.</p><p>Para subir o bajar la página, usa dos dedos o mantén presionado y desliza.</p>
       </div>
-      <div class="row"><button id="click">Clic</button><button data-cmd="back"><svg class="i"><use href="#back"/></svg>Atrás</button><button data-key="esc">Esc</button></div>
     </section>
 
     <section class="view" id="v-keys">
@@ -212,31 +237,37 @@
   </main>
 
   <div class="dock">
-    <div class="row">
-      <button data-seek="-10" data-hold aria-label="Atrás 10 segundos"><svg class="i"><use href="#rew"/></svg>10</button>
+    <div class="keys">
+      <button data-cmd="back" aria-label="Atrás"><svg class="i"><use href="#back"/></svg></button>
+      <button data-open="home" aria-label="Inicio"><svg class="i"><use href="#home"/></svg></button>
+      <button data-seek="-10" data-hold aria-label="Atrás 10 segundos"><svg class="i"><use href="#rew10"/></svg></button>
       <button class="play" id="playpause" aria-label="Reproducir o pausar"><svg class="i"><use href="#play"/></svg></button>
-      <button data-seek="10" data-hold aria-label="Adelante 10 segundos">10<svg class="i"><use href="#fwd"/></svg></button>
+      <button data-seek="10" data-hold aria-label="Adelante 10 segundos"><svg class="i"><use href="#fwd10"/></svg></button>
+      <button data-key="fullscreen" aria-label="Pantalla completa"><svg class="i"><use href="#full"/></svg></button>
+      <button data-key="esc">Esc</button>
     </div>
     <div class="vol" id="volBox">
-      <button id="muteBtn" data-dyn aria-label="Silenciar"><svg class="i"><use href="#vol"/></svg></button>
       <button data-vol="-5" data-hold data-dyn aria-label="Bajar volumen"><svg class="i"><use href="#minus"/></svg></button>
+      <button id="muteBtn" data-dyn aria-label="Silenciar"><svg class="i"><use href="#vol"/></svg></button>
       <input id="volume" type="range" min="0" max="100" value="0" aria-label="Volumen">
-      <button data-vol="5" data-hold data-dyn aria-label="Subir volumen"><svg class="i"><use href="#plus"/></svg></button>
       <output id="volText" data-dyn>–</output>
+      <button data-vol="5" data-hold data-dyn aria-label="Subir volumen"><svg class="i"><use href="#plus"/></svg></button>
     </div>
   </div>
 
-  <footer>
-    <button data-open="home"><svg class="i"><use href="#home"/></svg>Inicio</button>
-    <div role="tablist">
-    <button role="tab" data-view="control" aria-selected="true"><svg class="i"><use href="#pad-i"/></svg>Control</button>
-    <button role="tab" data-view="mouse" aria-selected="false"><svg class="i"><use href="#mouse"/></svg>Puntero</button>
-    <button role="tab" data-view="keys" aria-selected="false"><svg class="i"><use href="#keys"/></svg>Teclado</button>
-    <button role="tab" data-view="send" aria-selected="false"><svg class="i"><use href="#send"/></svg>Enviar</button>
-    </div>
+  <footer role="tablist">
+    <button role="tab" data-view="mouse" aria-selected="true"><svg class="i"><use href="#mouse"/></svg><span>Puntero</span></button>
+    <button role="tab" data-view="control" aria-selected="false"><svg class="i"><use href="#pad-i"/></svg><span>Flechas</span></button>
+    <button role="tab" data-view="keys" aria-selected="false"><svg class="i"><use href="#keys"/></svg><span>Teclado</span></button>
+    <button role="tab" data-view="send" aria-selected="false"><svg class="i"><use href="#send"/></svg><span>Enviar</span></button>
   </footer>
 </div>
 
+<dialog id="appBox" aria-labelledby="appTitle">
+  <h2 id="appTitle">Aplicaciones</h2>
+  <div id="appGrid" data-dyn></div>
+  <button id="appClose" aria-label="Cerrar"><svg class="i"><use href="#up"/></svg></button>
+</dialog>
 <dialog id="pinBox"><form method="dialog" id="pinForm">
   <h2>PIN de la TV</h2><p>Está en la pantalla de inicio de la tele, debajo del código QR.</p>
   <input id="pin" type="text" inputmode="numeric" autocomplete="off" aria-label="PIN">
@@ -363,7 +394,6 @@ all('[data-key],[data-vol],[data-seek],[data-open],[data-cmd]').forEach(b => {
   b.oncontextmenu = e => e.preventDefault();
 });
 $('#playpause').onclick = () => { buzz(); cmd('playpause').then(soon); };
-$('#click').onclick = () => { buzz(); cmd('mouse', { click:1 }); };
 $('#reload').onclick = () => cmd('reload', {}, false);
 $('#pinCancel').onclick = () => $('#pinBox').close();
 $('#pinEdit').onclick = askPin;
@@ -377,8 +407,22 @@ function show(view) {
   all('footer [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
   store.set('tvView', view);
 }
-all('footer [role=tab]').forEach(b => b.onclick = () => { buzz(); show(b.dataset.view); });
-if (['mouse', 'keys', 'send'].includes(store.get('tvView'))) show(store.get('tvView'));
+all('footer [role=tab]').forEach(b => b.onclick = () => { buzz(); show(b.dataset.view); if (b.dataset.view === 'keys') $('#text').focus(); });
+if (store.get('tvView') === 'control') show('control');  // si no, se abre en el puntero
+
+// ---- Todas las apps: se abre con el botón o deslizando la tira hacia abajo
+const appBox = $('#appBox');
+const openApps = () => { if (!appBox.open) { buzz(); appBox.showModal(); } };
+$('#allApps').onclick = openApps;
+$('#appClose').onclick = () => appBox.close();
+appBox.onclick = e => { if (e.target === appBox && e.clientY > appBox.getBoundingClientRect().bottom) appBox.close(); };
+function swipe(el, sign, done) {
+  let y = null;
+  el.addEventListener('pointerdown', e => y = e.clientY);
+  el.addEventListener('pointermove', e => { if (y !== null && (e.clientY - y) * sign > 28) { y = null; done(); } });
+  for (const end of ['pointerup', 'pointercancel']) el.addEventListener(end, () => y = null);
+}
+swipe($('#apps'), 1, openApps); swipe($('#allApps'), 1, openApps); swipe($('#appClose'), -1, () => appBox.close());
 
 const typeText = enter => { const text = $('#text').value; if (text || enter) cmd('type', { text, enter }).then(j => { if (j.ok) { $('#text').value = ''; toast(t('Escrito en la TV')); } }); };
 $('#typeForm').onsubmit = e => { e.preventDefault(); typeText(true); };
@@ -412,8 +456,8 @@ const pointerSpeed = () => +store.get('tvSpeed') || 1;
 
 // ---- Touchpad: junta el movimiento y lo envía sin acumular retraso
 (() => {
-  const pad = $('#pad'), wheel = $('#wheel'), pts = new Map();
-  let acc = { x:0, y:0 }, busy = false, moved = 0, began = 0, scroll = 0, multi = false;
+  const pad = $('#pad'), glow = $('#touch'), ring = $('#ring'), pts = new Map();
+  let acc = { x:0, y:0 }, busy = false, moved = 0, began = 0, scroll = 0, multi = false, holding = false, hold;
   async function flush() {
     if (busy) return;
     busy = true;
@@ -426,21 +470,44 @@ const pointerSpeed = () => +store.get('tvSpeed') || 1;
     }
     busy = false;
   }
-  pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); if (!pts.size) { moved = 0; began = Date.now(); multi = false; } pts.set(e.pointerId, e); if (pts.size > 1) multi = true; pad.classList.add('down'); };
+  const place = (el, e) => { const r = pad.getBoundingClientRect(); el.style.translate = `${e.clientX - r.left}px ${e.clientY - r.top}px`; };
+  const scrolling = () => { pad.classList.add('scroll'); };
+  const finish = () => { clearTimeout(hold); pad.classList.remove('down', 'scroll'); holding = false; };
+  function click(e) {
+    buzz(); cmd('mouse', { click:1 });
+    if (e) place(ring, e);
+    ring.animate([{ opacity:.9, scale:.3 }, { opacity:0, scale:1.4 }], { duration:320, easing:'ease-out' });
+  }
+  if (store.get('tvPadKnown')) pad.classList.add('known');
+  pad.onpointerdown = e => {
+    if (e.button) return;
+    pad.setPointerCapture(e.pointerId);
+    clearTimeout(hold);
+    if (!pts.size) {
+      moved = 0; began = Date.now(); multi = holding = false; scroll = 0;
+      // Con una sola mano: dejar el dedo quieto un momento cambia de mover a desplazar
+      hold = setTimeout(() => { if (moved < 6 && pts.size === 1) { holding = true; buzz(); scrolling(); } }, 550);
+    }
+    pts.set(e.pointerId, e);
+    if (pts.size > 1) { multi = true; scrolling(); }
+    place(glow, e); pad.classList.add('down');
+  };
   pad.onpointermove = e => {
     const last = pts.get(e.pointerId); if (!last) return;
     const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY, dist = Math.hypot(dx, dy);
-    pts.set(e.pointerId, e); moved += dist;
-    if (multi) scroll += dy / pts.size;  // dos dedos: desplazar
+    pts.set(e.pointerId, e); moved += dist; place(glow, e);
+    if (multi || holding) {
+      scroll += dy / pts.size;
+      if (moved > 60 && !store.get('tvPadKnown')) { store.set('tvPadKnown', '1'); pad.classList.add('known'); }  // ya sabe: se quita la ayuda
+    }
     else { const gain = pointerSpeed() * (1.6 + Math.min(dist / Math.max(e.timeStamp - last.timeStamp, 1), 2) * 1.8); acc.x += dx * gain; acc.y += dy * gain; }  // lento = preciso, rápido = lejos
     flush();
   };
-  pad.onpointerup = e => { pts.delete(e.pointerId); if (!pts.size) { pad.classList.remove('down'); if (!multi && moved < 8 && Date.now() - began < 300) { buzz(); cmd('mouse', { click:1 }); } } };
-  pad.onpointercancel = e => { pts.delete(e.pointerId); pad.classList.remove('down'); };
-  let y = null;
-  wheel.onpointerdown = e => { wheel.setPointerCapture(e.pointerId); y = e.clientY; wheel.classList.add('down'); };
-  wheel.onpointermove = e => { if (y === null) return; scroll += y - e.clientY; y = e.clientY; flush(); };
-  wheel.onpointerup = wheel.onpointercancel = () => { y = null; wheel.classList.remove('down'); };
+  pad.onpointerup = e => { if (!pts.delete(e.pointerId) || pts.size) return; const tap = !multi && !holding && moved < 8 && Date.now() - began < 300; finish(); if (tap) click(e); };
+  pad.onpointercancel = e => { pts.delete(e.pointerId); if (!pts.size) finish(); };
+  pad.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(); } };
+  pad.onclick = e => { if (e.detail === 0) click(); };  // lectores de pantalla
+  pad.oncontextmenu = e => e.preventDefault();
 })();
 
 // ---- Qué se está viendo
@@ -463,7 +530,7 @@ async function refresh() {
     $('#bar i').style.width = m?.duration ? 100 * m.time / m.duration + '%' : 0;
     icon($('#playpause'), m && !m.paused ? 'pause' : 'play');
     document.documentElement.style.setProperty('--app', app ? app.colors[1] : '#28407a');
-    all('#apps button').forEach(b => b.classList.toggle('on', b.dataset.id === j.app));
+    all('.app').forEach(b => b.classList.toggle('on', b.dataset.id === j.app));
     if (Date.now() - volTouched > 2000) paintVolume(j.volume, j.muted);
     return true;
   } catch (e) { $('#title').textContent = t('Sin conexión con la TV'); $('#sub').textContent = t('Revisa que estés en el Wi-Fi de casa'); return true; }
@@ -627,16 +694,16 @@ async function start() {
     $('#lang').value = i18n.lang;
     if (shownLang !== i18n.lang) {
       shownLang = i18n.lang;
-      $('#apps').replaceChildren(...apps.map(a => {
+      const tile = a => {
         const b = document.createElement('button'), mark = document.createElement('b'), name = document.createElement('span');
-        b.dataset.id = a.id; b.style.setProperty('--a', a.colors[0]); b.style.setProperty('--b', a.colors[1]);
+        b.className = 'app'; b.dataset.id = a.id; b.setAttribute('aria-label', t(a.name)); b.style.setProperty('--a', a.colors[0]); b.style.setProperty('--b', a.colors[1]);
         const icon = { cast:'send', film:'film', pad:'gamepad' }[a.mark];
         if (icon) mark.innerHTML = `<svg class="i"><use href="#${icon}"/></svg>`; else mark.textContent = a.mark;
-        if (a.mark.length > 4) mark.style.fontSize = '16px';
         name.textContent = t(a.name); b.append(mark, name);
-        b.onclick = () => { buzz(); api('/api/open', { target:a.id }, !a.cmd).then(soon); };
+        b.onclick = () => { buzz(); appBox.close(); api('/api/open', { target:a.id }, !a.cmd).then(soon); };
         return b;
-      }));
+      };
+      $('#apps').replaceChildren(...apps.map(tile)); $('#appGrid').replaceChildren(...apps.map(tile));
     }
   } catch (e) {}
   if (await refresh() === false) return askPin();

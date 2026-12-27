@@ -8,7 +8,7 @@ the same machine doubles as a home server with Docker and SSH. Built and tested 
 
 ![TV home screen with apps, iMac status and QR code](docs/tv-en.jpg)
 
-![Phone remote and settings](docs/remote-en.jpg)
+![Phone remote: pointer, apps and arrows](docs/remote-en.jpg)
 
 ![Screen saver with a landscape photo and the time](docs/saver-en.jpg)
 
@@ -79,12 +79,13 @@ Scan the **QR code** on the home screen with your phone's camera. You can also o
 
 | Tab | What it's for |
 |---|---|
-| Control | Arrows, OK, Back and full screen. Hold an arrow to repeat it |
-| Pointer | Move the mouse and click. Scroll with the strip on the right or with two fingers |
+| Pointer | Slide to move, tap to click. Scroll with two fingers; with just one, hold it still for half a second and slide |
+| Arrows | Arrows and OK. Hold an arrow to repeat it |
 | Keyboard | Type searches |
 | Send | Paste a link from any app to watch it on the TV |
 
-Always at hand: Home, what's playing, your apps, play/pause, ±10 seconds and volume (with − and + at both ends). When you change the
+Always at hand: what's playing, your apps, Back, Home, play/pause, ±10 seconds, full screen, Esc and volume (with − and + at both ends).
+To see **all your apps** in a grid, tap the arrow next to the strip or swipe the strip down. When you change the
 volume, the TV shows the percentage on top of whatever is on screen.
 
 On the TV, the **down** arrow opens **all your apps** in full screen; up or Back returns to the row. The background

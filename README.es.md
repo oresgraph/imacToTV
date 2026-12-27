@@ -8,7 +8,7 @@ mismo tiempo funciona como servidor interno con Docker y SSH.
 
 ![Inicio de la tele con las apps, el estado de la iMac y el QR](docs/tv-es.jpg)
 
-![Control del celular y configuración](docs/remote-es.jpg)
+![Control del celular: puntero, aplicaciones y flechas](docs/remote-es.jpg)
 
 ![Protector de pantalla con un paisaje y la hora](docs/saver-es.jpg)
 
@@ -73,12 +73,13 @@ Después, en el navegador elige **"Agregar a pantalla de inicio"** para tenerlo 
 
 | Pestaña | Para qué |
 |---|---|
-| Control | Flechas, OK, Atrás y pantalla completa. Mantén presionada una flecha para repetirla |
-| Puntero | Mover el ratón y hacer clic. Desplaza la página con la tira derecha o con dos dedos |
+| Puntero | Desliza para mover y toca para hacer clic. Sube o baja la página con dos dedos; con uno solo, mantenlo quieto medio segundo y desliza |
+| Flechas | Flechas y OK. Mantén presionada una flecha para repetirla |
 | Teclado | Escribir búsquedas |
 | Enviar | Pegar un enlace de cualquier app para verlo en la tele |
 
-Siempre a mano: Inicio, qué se está viendo, las apps, pausa, ±10 segundos y el volumen (con − y + a los extremos).
+Siempre a mano: qué se está viendo, las apps, Atrás, Inicio, pausa, ±10 segundos, pantalla completa, Esc y el volumen (con − y + a los extremos).
+Para ver **todas las apps** en cuadrícula, toca la flecha junto a la tira o deslízala hacia abajo.
 
 En la tele, la flecha **abajo** abre **todas las apps** a pantalla completa, y arriba o Atrás vuelve a la fila.
 El fondo cambia con cada app: usa las mismas fotos que el protector. En los juegos, el fondo es la portada de cada uno.
