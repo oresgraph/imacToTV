@@ -388,9 +388,12 @@ let toastTimer;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); try { t.hidePopover(); t.showPopover(); } catch (e) {} toastTimer = setTimeout(() => t.classList.remove('show'), 1800); }
 function askPin() { if ($('#pinBox').open) return; $('#pin').value = pin; $('#pinBox').showModal(); }
 
+// Si el Wi-Fi se corta, una petición puede quedar esperando minutos: mejor cortarla y volver a probar
+const within = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+
 async function api(path, body, quiet) {
   try {
-    const r = await fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json', 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang }, body:JSON.stringify(body || {}) });
+    const r = await fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json', 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang }, body:JSON.stringify(body || {}), signal:path === '/api/cmd' ? within(8000) : undefined });
     const j = await r.json().catch(() => ({ ok:false, error:t('Respuesta inválida') }));
     if (r.status === 401) { askPin(); return j; }
     if (!j.ok) toast(j.error || t('Error')); else if (!quiet) toast(j.message || t('Listo'));
@@ -547,7 +550,7 @@ const pointerSpeed = () => +store.get('tvSpeed') || 1;
 const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 async function refresh() {
   try {
-    const r = await fetch('/api/status', { headers:{ 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang } });
+    const r = await fetch('/api/status', { headers:{ 'X-TV-Pin':pin, 'X-TV-Lang':i18n.lang }, signal:within(6000) });
     if (r.status === 401) { $('#title').textContent = t('Falta el PIN'); $('#sub').textContent = t('Toca el botón de ajustes'); return false; }
     const j = await r.json();
     if (!j.ok) { $('#title').textContent = t('La tele está arrancando'); $('#sub').textContent = j.error || ''; return true; }

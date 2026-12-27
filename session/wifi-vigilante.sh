@@ -7,8 +7,8 @@
 set -u
 SYS="${SYS:-/sys/class/net}"
 ESTADO="${STATE_DIRECTORY:-/var/lib/tv-casera-wifi}/router"
-CADA="${CADA:-60}"            # segundos entre comprobaciones
-REINTENTO="${REINTENTO:-15}"  # segundos entre comprobaciones cuando algo falla
+CADA="${CADA:-15}"            # segundos entre comprobaciones
+REINTENTO="${REINTENTO:-4}"   # segundos entre comprobaciones cuando algo falla
 FALLOS="${FALLOS:-3}"         # fallos seguidos antes de actuar
 ESPERA_MAX="${ESPERA_MAX:-1800}"
 
@@ -80,6 +80,21 @@ recargar_driver() {
   vuelve 12
 }
 
+# Al reconectarse, el aviso anterior del propio equipo puede parecerle de otro, y avahi se
+# cambia el nombre a "tvcasera-2": el celular deja de encontrar tvcasera.local.
+AVAHI=(org.freedesktop.Avahi / org.freedesktop.Avahi.Server)
+proximo_nombre=0
+cuidar_nombre() {
+  local propio actual
+  [ "$SECONDS" -ge "$proximo_nombre" ] || return 0
+  propio="$(hostname -s)"
+  actual="$(timeout 5 busctl call "${AVAHI[@]}" GetHostName 2>/dev/null | cut -d'"' -f2)"
+  [[ "$actual" =~ ^"$propio"-[0-9]+$ ]] || return 0
+  echo "La red lo conoce como $actual.local: vuelve a $propio.local."
+  timeout 5 busctl call "${AVAHI[@]}" SetHostName s "$propio" 2>&1
+  proximo_nombre=$((SECONDS + ${NOMBRE_CADA:-300}))  # por si de verdad hay otro equipo igual
+}
+
 echo "Vigilando el Wi-Fi."
 fallos=0 espera=300
 while :; do
@@ -94,6 +109,7 @@ while :; do
   if responde || [ -z "$interfaz" ] || [ -z "$router" ]; then
     if [ "$fallos" -ge "$FALLOS" ]; then echo "El router volvió a responder."; fi
     fallos=0 espera=300
+    cuidar_nombre
     pausa "$CADA"
     continue
   fi
