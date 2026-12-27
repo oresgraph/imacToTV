@@ -242,6 +242,7 @@ control/apps.json          apps de la tele y del control
 control/locales/           traducciones (inglés, portugués…)
 control/dial.py            icono de cast de YouTube (DIAL)
 control/volume-osd.js      volumen en pantalla
+control/scrollbar.js       barra de desplazamiento semitransparente en los sitios
 control/webgames.py        juegos web agregados con un enlace
 actualizar.sh              instala cambios sin repetir todo el instalador
 control/screensaver.js     protector de pantalla: negro o fotos, con la hora

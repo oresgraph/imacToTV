@@ -732,6 +732,33 @@ def mirror_started():
         pass  # Chrome está arrancando
 
 
+def keep_scrollbar():
+    """Pone la barra de desplazamiento semitransparente en cada página que se abra.
+
+    Chrome la aplica mientras siga abierta esta conexión; si se cierra o cambia de pestaña, se repite."""
+    with open(os.path.join(BASE, "scrollbar.js"), encoding="utf-8") as f:
+        source = f.read()
+    while True:
+        try:
+            page = main_page()
+            ws = connect(page)
+            try:
+                ws_call(ws, 1, "Page.enable")
+                ws_call(ws, 2, "Page.addScriptToEvaluateOnNewDocument",
+                        {"source": source, "worldName": "tv-casera", "runImmediately": True})
+                while main_page()["id"] == page["id"]:
+                    try:
+                        while ws.recv():  # avisos de Chrome: solo hay que vaciarlos
+                            pass
+                    except websocket.WebSocketTimeoutException:
+                        pass
+            finally:
+                ws.close()
+        except Exception:
+            pass  # Chrome está arrancando o se cerró
+        time.sleep(2)
+
+
 def play_game(game_id):
     """Abre un juego desde el celular. Detrás queda el menú, que recibe a los mandos."""
     if not any(g["id"] == game_id for g in native.catalog()):
@@ -1120,6 +1147,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     dial.start_discovery(PORT)
     mirror.set(settings.load()["airplay"])
+    threading.Thread(target=keep_scrollbar, daemon=True).start()
     system.speed.watch(busy=lambda: saver.playing)
     print(f"TV Casera escuchando en http://{lan_ip()}:{PORT}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

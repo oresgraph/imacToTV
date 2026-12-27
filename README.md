@@ -248,6 +248,7 @@ control/apps.json            apps on the TV and the remote
 control/locales/             translations (English, Portuguese…)
 control/dial.py              YouTube cast icon (DIAL)
 control/volume-osd.js        on-screen volume
+control/scrollbar.js        see-through scroll bar on websites
 control/webgames.py         web games added with a link
 control/screensaver.js       screen saver: black or photos, with the time
 control/settings.py          settings changed from the phone
