@@ -602,9 +602,11 @@ def check_power_off():
         raise ValueError("Falta el permiso para apagar. Ejecuta actualizar.sh en la iMac")
 
 
-def power_off():
+def power_off(reason):
+    """El motivo queda en el registro del sistema: journalctl -t tv-casera"""
     check_power_off()
-    print("Apagado desde el control", flush=True)
+    print(f"Apagado: {reason}", flush=True)
+    subprocess.run(["logger", "-t", "tv-casera", f"Apagado: {reason}"], check=False, timeout=5)
     # Un momento después, para que el celular alcance a recibir la respuesta
     threading.Timer(1, lambda: subprocess.run(POWEROFF, check=False)).start()
 
@@ -621,7 +623,8 @@ def notice(text, seconds):
 
 
 class SleepTimer:
-    """Apaga la tele en unos minutos o al terminar el video. Avisa un minuto antes, y
+    """Apaga la tele en unos minutos o al terminar el video. Si nadie lo pide, no se apaga
+    nunca, y cada temporizador vale una sola vez. Avisa un minuto antes, y
     cualquier botón durante ese minuto lo cancela."""
     WARNING = float(os.environ.get("TV_SLEEP_WARNING", 60))
 
@@ -701,7 +704,7 @@ class SleepTimer:
             notice("La tele se apaga en un minuto. Pulsa cualquier botón para seguir viendo", self.WARNING)
         elif now >= self.at:
             self.at = self.warned = None
-            power_off()
+            power_off("temporizador")
 
 
 def apply_settings(changes):
@@ -816,9 +819,9 @@ def run_command(data):
         system.speed.start()
     elif cmd == "sleep":
         sleep_timer.set(data.get("minutes"), data.get("video"))
-        return "Temporizador puesto" if sleep_timer.public() else "Temporizador quitado"
+        return "Temporizador puesto" if sleep_timer.public() else "La iMac no se apagará sola"
     elif cmd == "poweroff":
-        power_off()
+        power_off("botón de apagar del control")
         return "Apagando…"
     elif cmd == "seek":
         seek(int(data.get("seconds", 0)))

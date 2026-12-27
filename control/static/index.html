@@ -289,8 +289,9 @@
   <div class="sets">
     <section>
       <h3>Apagado automático</h3>
+      <div class="row"><button id="sleepOff" aria-pressed="true">Nunca</button></div>
       <div class="row"><button data-sleep="30">30 min</button><button data-sleep="60">60 min</button><button data-sleep="90">90 min</button></div>
-      <div class="row"><button data-sleep="video">Al terminar el video</button><button id="sleepOff">Quitar</button></div>
+      <div class="row"><button data-sleep="video">Al terminar el video</button></div>
       <p id="sleepText" data-dyn></p>
     </section>
 
@@ -580,8 +581,8 @@ all('[data-zoom]').forEach(b => b.onclick = async () => {
 // ---- Configuración
 const sleepText = s => s.video ? t('Se apaga al terminar el video') : t('Se apaga en {n} min', { n:Math.max(1, Math.ceil(s.seconds / 60)) });
 function paintSleep(s) {
-  $('#sleepText').textContent = s ? sleepText(s) : t('La tele te avisa un minuto antes. Se apaga toda la iMac.');
-  $('#sleepOff').disabled = !s; $('#sleepOff').style.opacity = s ? 1 : .45;
+  $('#sleepText').textContent = s ? sleepText(s) + '. ' + t('La tele te avisa un minuto antes. Se apaga toda la iMac.') : t('No se apaga sola: los servicios siguen funcionando. Solo se apaga con el botón de apagar.');
+  $('#sleepOff').setAttribute('aria-pressed', !s);
   $('[data-sleep=video]').setAttribute('aria-pressed', !!s?.video);
 }
 all('[data-sleep]').forEach(b => b.onclick = () => { buzz(); const v = b.dataset.sleep; cmd('sleep', v === 'video' ? { video:true } : { minutes:+v }, false).then(refresh); });

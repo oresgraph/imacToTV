@@ -96,7 +96,7 @@ changes with each app, using the same photos as the screen saver. In the games m
 
 **Settings** (the sliders button) are saved on the iMac and apply right away:
 
-- **Sleep timer:** turn off in 30, 60 or 90 minutes, or when the video ends. The TV warns you one minute
+- **Sleep timer:** never (the default, so your services keep running), in 30, 60 or 90 minutes, or when the video ends. The TV warns you one minute
   before, and any button cancels it.
 - **Screen saver:** when it starts (10 minutes by default), with a black background, free photos from
   the internet, your own photos or a mix. It never starts while something is playing.

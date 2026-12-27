@@ -89,7 +89,7 @@ El **100 % de volumen** equivale al 60 % real, porque los parlantes de la iMac s
 
 La **Configuración** (el botón de los deslizadores) se guarda en la iMac y se aplica al momento:
 
-- **Apagado automático:** en 30, 60 o 90 minutos, o al terminar el video. La tele avisa un minuto antes, y
+- **Apagado automático:** nunca (así viene, para que los servicios sigan funcionando), en 30, 60 o 90 minutos, o al terminar el video. La tele avisa un minuto antes, y
   cualquier botón lo cancela.
 - **Protector de pantalla:** cuándo aparece (10 minutos al principio) y con qué fondo: negro, fotos libres de
   internet, tus fotos o una mezcla. Nunca aparece mientras se reproduce algo.
