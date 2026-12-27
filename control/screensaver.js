@@ -8,6 +8,19 @@
     s.hide = () => {
       if (!s.box) return;
       clearInterval(s.timer); s.box.remove(); s.box = s.photo = null;
+      s.bars(false);
+    };
+    // Chrome dibuja la barra de desplazamiento por encima de todo: se esconde mientras tanto
+    s.bars = hidden => {
+      try {
+        if (!s.sheet) {
+          s.sheet = new CSSStyleSheet();
+          s.sheet.replaceSync('html, body { scrollbar-width: none !important } ' +
+            'html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important }');
+        }
+        const others = [...document.adoptedStyleSheets].filter(x => x !== s.sheet);
+        document.adoptedStyleSheets = hidden ? [...others, s.sheet] : others;
+      } catch (e) {}
     };
     const input = e => {
       if (!e.isTrusted) return;
@@ -29,7 +42,7 @@
     const font = '"Inter Display","Inter","Noto Sans Display","Noto Sans",system-ui,sans-serif';
     const box = s.box = css(document.createElement('div'), { position: 'fixed', inset: '0', margin: '0',
       width: '100vw', height: '100vh', 'max-width': 'none', 'max-height': 'none', padding: '0', border: '0',
-      background: '#000', display: 'block', cursor: 'none', 'z-index': '2147483646', overflow: 'hidden' });
+      background: '#000', display: 'block', cursor: 'none', 'z-index': '2147483647', overflow: 'hidden' });
     box.id = 'tv-casera-saver';
     box.setAttribute('popover', 'manual');
     // Aislado, para que los estilos de la página no muevan la foto ni la hora
@@ -121,6 +134,7 @@
       const spot = spots[Math.floor(Math.random() * Math.min(spots.length, 6))];
       css(text, { left: spot.x + 'px', top: spot.y + 'px', color: spot.color });
     };
+    s.bars(true);
     document.documentElement.append(box);
     try { box.showPopover(); } catch (e) {}
     // Con fotos la hora va más chica, para no taparlas
