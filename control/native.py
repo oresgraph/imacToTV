@@ -12,6 +12,7 @@ import time
 import zipfile
 import zlib
 
+import webgames
 from titles import TITLES
 
 os.environ["PATH"] += ":/usr/games"  # ahí deja Ubuntu los juegos
@@ -61,7 +62,7 @@ def catalog():
     for game in TITLES + OTHERS:
         if shutil.which(game["program"]):
             games.append(game)
-    return games
+    return games + webgames.catalog()
 
 
 OTHERS = [
@@ -90,6 +91,8 @@ COVERS = {
 def cover(game_id):
     """(imagen, tipo) de la portada, o None si no hay."""
     try:
+        if str(game_id).startswith("web-"):
+            return webgames.cover(game_id)
         if game_id in COVERS:
             with open(GAMES_DIR + COVERS[game_id], "rb") as f:
                 return f.read(), "image/png" if COVERS[game_id].endswith("png") else "image/jpeg"

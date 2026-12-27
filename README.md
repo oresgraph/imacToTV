@@ -138,6 +138,11 @@ size of each site. To start from another size, set `TV_ZOOM=125` in `/home/tv/.c
 
 ![Games menu, snake and the phone as a controller](docs/games-en.jpg)
 
+**Add games with a link.** On the remote: apps arrow → **Add games**. Several are ready to add with one tap, or paste the link
+of a **GitHub** project, an **itch.io** web game or any page with a game. Only games that run in a browser work. Nothing is
+installed on the iMac: each game opens in a separate Chrome with no access to your signed-in sessions. The phone works as a
+gamepad (A = Space, B = Enter) or as the pointer.
+
 Open **Games** on the TV and have each player scan the QR code: every phone becomes a controller, up to 8.
 
 - **Trivia:** 10 questions, answered on your phone. Add your own in `control/static/trivia.json` (the first answer is the right one).
@@ -243,6 +248,7 @@ control/apps.json            apps on the TV and the remote
 control/locales/             translations (English, Portuguese…)
 control/dial.py              YouTube cast icon (DIAL)
 control/volume-osd.js        on-screen volume
+control/webgames.py         web games added with a link
 control/screensaver.js       screen saver: black or photos, with the time
 control/settings.py          settings changed from the phone
 control/photos.py            your photos and the free ones from Wikimedia Commons

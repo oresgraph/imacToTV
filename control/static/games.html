@@ -27,6 +27,7 @@
   #tiles b { font-size:4.4vh; } #tiles span { font-size:2.2vh; line-height:1.35; min-height:6vh; margin-top:.6vh; }
   #tiles.many button { height:17.5vh; padding:2vh 2.6vh; } #tiles.many b { font-size:3.4vh; } #tiles.many span { font-size:1.9vh; min-height:5.2vh; }
   #tiles.six { grid-template-columns:repeat(6,1fr); gap:2vh; } #tiles.six button { height:19vh; padding:1.8vh 2vh; border-radius:2vh; } #tiles.six b { font-size:2.8vh; } #tiles.six span { font-size:1.8vh; min-height:7.4vh; }
+  #tiles.scroll { max-height:46vh; overflow-y:auto; scrollbar-width:none; margin:-1.6vh -2vh; padding:1.6vh 2vh; }
   #tiles .on { transform:scale(1.05); opacity:1; box-shadow:0 0 0 .5vh #07080d,0 0 0 1vh #fff; }
 
   #game { position:fixed; inset:0; background:#07080d; cursor:none; }
@@ -335,12 +336,13 @@ const GAMES = [
 ];
 function paintTiles() {
   columns = GAMES.length > 8 ? 6 : 4;
-  $('tiles').className = GAMES.length > 8 ? 'many six' : GAMES.length > 4 ? 'many' : '';
+  $('tiles').className = GAMES.length > 8 ? (GAMES.length > 12 ? 'many six scroll' : 'many six') : GAMES.length > 4 ? 'many' : '';
   $('tiles').replaceChildren(...GAMES.map((x, i) => {
     const b = el('button', i === pickIndex ? 'on' : ''); b.style.setProperty('--a', x.colors[0]); b.style.setProperty('--b', x.colors[1]);
     b.append(el('b', '', t(x.name)), el('span', '', t(x.about))); b.onclick = () => { pickIndex = i; paintTiles(); choose(); };
     b.onmousemove = () => { if (pickIndex !== i) { pickIndex = i; paintTiles(); } }; return b;
   }));
+  $('tiles').children[pickIndex]?.scrollIntoView({ block:'nearest' });
   paintCover();
 }
 // ---- Fondo: la portada del juego elegido. Las de los instalados vienen de sus propios archivos
@@ -438,6 +440,7 @@ function listen() {
   const s = new EventSource('/api/game/tv');
   s.onmessage = e => {
     const m = JSON.parse(e.data);
+    if (m.list) { loadGames(); return; }
     if ('native' in m) { const was = native; native = !!m.native; if (was && !native) menu(); return; }
     if (m.players) {
       players = m.players;
@@ -462,7 +465,14 @@ async function info() {
   } catch (e) { console.error(e); }
 }
 paintTiles(); paintPlayers();
-const installed = fetch('/api/game/list').then(r => r.json()).then(l => { GAMES.splice(-1, 0, ...l); paintTiles(); }, () => {});
+const own = GAMES.length - 1;  // los propios, sin contar Salir
+const loadGames = () => fetch('/api/game/list').then(r => r.json()).then(l => {
+  const chosen = GAMES[pickIndex];
+  GAMES.splice(own, GAMES.length - own - 1, ...l);
+  pickIndex = Math.max(0, GAMES.findIndex(x => x === chosen || (x.id && x.id === chosen.id)));
+  paintTiles();
+}, () => {});
+const installed = loadGames();
 Promise.all([info(), installed]).then(() => { listen(); requestAnimationFrame(frame); }); setInterval(info, 10000);
 </script>
 </body>

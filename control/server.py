@@ -28,6 +28,7 @@ import native
 import photos
 import settings
 import system
+import webgames
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(BASE, "static")
@@ -408,6 +409,8 @@ def status():
         out["app"] = app_for(out["url"])
         if out["app"] == "games":
             out["room"] = game.room.code
+            if playing := native.runner.public():
+                out["title"] = playing["name"]
         elif out["app"] != "home":
             try:
                 out["media"], ratio = run_js(f"[{MEDIA_JS}, devicePixelRatio]")
@@ -729,6 +732,21 @@ def mirror_started():
         pass  # Chrome está arrancando
 
 
+def play_game(game_id):
+    """Abre un juego desde el celular. Detrás queda el menú, que recibe a los mandos."""
+    if not any(g["id"] == game_id for g in native.catalog()):
+        raise ValueError("Ese juego no está instalado")
+    saver.wake()
+    close_overlays()
+    if app_for(main_page().get("url", "")) != "games":
+        open_url("games")
+    for _ in range(40):
+        if game.room.tvs:
+            break
+        time.sleep(.2)
+    native.runner.start(game_id, game.room.roster())
+
+
 def close_overlays():
     """Quita lo que tape a Chrome: un juego instalado o la pantalla de un iPhone."""
     native.runner.stop()
@@ -797,6 +815,8 @@ def run_command(data):
             xdo("type", "--delay", "40", "--", text)
         if data.get("enter"):
             xdo("key", "Return")
+    elif cmd == "back" and native.runner.game:
+        native.runner.stop()  # vuelve al menú de juegos
     elif cmd == "back":
         tv_mode.stop()
         run_js("history.back()")
@@ -937,7 +957,7 @@ class Handler(BaseHTTPRequestHandler):
             if action == "stream" and self.command == "GET":
                 player = query.get("id", [""])[0]
                 return self._events(lambda write: room.stream_player(player, write))
-            if action in ("tv", "send", "list", "start", "cover"):
+            if action in ("tv", "send", "list", "start", "cover", "web", "add", "remove", "move", "play"):
                 if not self._authed(query):
                     return self._json(401, {"ok": False, "error": "PIN incorrecto"})
                 if action == "tv" and self.command == "GET":
@@ -948,6 +968,24 @@ class Handler(BaseHTTPRequestHandler):
                 if action == "cover" and self.command == "GET":
                     cover = native.cover(query.get("id", [""])[0])
                     return self._send(200, *cover) if cover else self._json(404, {"ok": False, "error": "No existe"})
+                if action == "web" and self.command == "GET":
+                    return self._json(200, webgames.public())
+                if self.command == "POST" and action == "add":
+                    added = webgames.add(data.get("url"))
+                    room.list_changed()
+                    return self._json(200, {"ok": True, "message": "Juego agregado", "id": added["id"]})
+                if self.command == "POST" and action == "remove":
+                    if native.runner.game and native.runner.game["id"] == data.get("id"):
+                        native.runner.stop()
+                    webgames.remove(data.get("id"))
+                    room.list_changed()
+                    return self._json(200, {"ok": True})
+                if self.command == "POST" and action == "move":
+                    webgames.set_move(data.get("id"), data.get("move"))
+                    return self._json(200, {"ok": True})
+                if self.command == "POST" and action == "play":
+                    play_game(data.get("id"))
+                    return self._json(200, {"ok": True, "message": "Abriendo en la TV"})
                 if self.command == "POST" and action == "start":
                     native.runner.start(data.get("id"), room.roster())
                     return self._json(200, {"ok": True})

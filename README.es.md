@@ -132,6 +132,11 @@ el tamaño de cada sitio. Para partir de otro, pon `TV_ZOOM=125` en `/home/tv/.c
 
 ![Menú de juegos, snake y el celular como mando](docs/games-es.jpg)
 
+**Agregar juegos con un enlace.** En el control: flecha de las apps → **Agregar juegos**. Hay varios listos para agregar con un
+toque, o pega el enlace de un proyecto de **GitHub**, de un juego web de **itch.io** o de cualquier página con un juego.
+Solo sirven los que se juegan en el navegador. No se instala nada en la iMac: cada juego se abre en un Chrome aparte, sin
+acceso a tus sesiones. El celular hace de mando (A = Espacio, B = Enter) o de puntero.
+
 Abre **Juegos** en la tele y que cada jugador escanee el QR: cada celular se vuelve un mando, hasta 8.
 
 - **Trivia:** 10 preguntas que se responden en el celular. Agrega las tuyas en `control/static/trivia.json` (la primera respuesta es la correcta).
@@ -237,6 +242,7 @@ control/apps.json          apps de la tele y del control
 control/locales/           traducciones (inglés, portugués…)
 control/dial.py            icono de cast de YouTube (DIAL)
 control/volume-osd.js      volumen en pantalla
+control/webgames.py        juegos web agregados con un enlace
 actualizar.sh              instala cambios sin repetir todo el instalador
 control/screensaver.js     protector de pantalla: negro o fotos, con la hora
 control/settings.py        ajustes que se cambian desde el celular

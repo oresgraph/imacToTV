@@ -121,6 +121,12 @@ class Room:
                 tv.put({"native": runner.public()})
             self._announce()
 
+    def list_changed(self):
+        """Se agregó o se borró un juego: la tele vuelve a pedir la lista."""
+        with self.lock:
+            for tv in self.tvs:
+                tv.put({"list": True})
+
     # ------------------------------------------------------------ conexiones
     def stream_tv(self, write):
         mine = queue.Queue()
